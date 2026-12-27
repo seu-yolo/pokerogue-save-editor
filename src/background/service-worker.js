@@ -1184,6 +1184,20 @@ async function handleUndo(message) {
 }
 
 
+function staleAccount() {
+  return failure("STALE", "当前账号与侧栏不一致，请点顶部「刷新」后重新操作");
+}
+
+async function previewAccount(tabId, { accountIdentity, operations }) {
+  if (!/^\d+:\d+$/.test(accountIdentity || "")) return { result: staleAccount() };
+  const result = await runInGame(tabId, { command: "account-preview", payload: { operations } });
+  if (!result.ok) return { result };
+  // A login can change after inspection, including for eggs with no separate panel preview.
+  const beforeSystem = typeof result.expectedSystemJson === "string" ? JSON.parse(result.expectedSystemJson) : result.expectedSystem;
+  if (`${beforeSystem?.trainerId}:${beforeSystem?.secretId}` !== accountIdentity) return { result: staleAccount() };
+  return { result, beforeSystem };
+}
+
 async function handleAccountCommit(message) {
   const lock = acquireWriteLock("account");
   if (!lock) return failure("BUSY", "已有保存任务正在进行");
@@ -1204,13 +1218,13 @@ async function handleAccountCommit(message) {
     if (!inspection.ok) return inspection;
     if (inspection.model.readOnly) return failure("READ_ONLY", inspection.model.readOnlyReason);
     if (!/^\d+:\d+$/.test(inspection.model.run.accountIdentity || "")) return failure("ACCOUNT_FAILED", "无法识别当前账号，请重新进入游戏");
+    if (inspection.model.run.accountIdentity !== message.accountIdentity) return staleAccount();
     const quarantine = await unresolvedWriteQuarantine(inspection.model.run);
     if (quarantine) return failure("SAFETY_LOCKED", "请先核对上一次保存结果", { txId: quarantine.txId, status: "uncertain" });
     if (JSON.stringify(message.operations || []).length > 20000) return failure("REQUEST_TOO_LARGE", "账号请求过大");
-    const preview = await runInGame(tab.id, { command: "account-preview", payload: { operations: message.operations } });
+    const { result: preview, beforeSystem } = await previewAccount(tab.id, message);
     if (!preview.ok) return preview;
     if (!preview.diffs?.length) return failure("NO_CHANGES", "所选内容已拥有，无需修改");
-    const beforeSystem = typeof preview.expectedSystemJson === "string" ? JSON.parse(preview.expectedSystemJson) : preview.expectedSystem;
     const expectedSystem = typeof message.expectedSystemJson === "string" ? JSON.parse(message.expectedSystemJson) : message.expectedSystem;
     if (message.type !== "ADD_LEGENDARY_EGGS" && accountSnapshotString(beforeSystem) !== accountSnapshotString(expectedSystem)) return failure("STALE", "账号数据已变化，请重新预览");
     const record = createPreparedRecord({ txId, clientRequestId, tabId: tab.id, inspection,
@@ -1246,11 +1260,14 @@ async function handleAccountCommit(message) {
 async function handleMessage(message) {
   switch (message?.type) {
     case "COLLECTION_CATALOG":
-    case "ITEM_CATALOG":
+    case "ITEM_CATALOG": {
+      const tab = await activeGameTab();
+      return await runInGame(tab.id, { command: message.type === "ITEM_CATALOG" ? "item-catalog" : "collection-catalog" });
+    }
     case "ACCOUNT_PREVIEW": {
       const tab = await activeGameTab();
-      return await runInGame(tab.id, { command: ({ COLLECTION_CATALOG: "collection-catalog", ITEM_CATALOG: "item-catalog", ACCOUNT_PREVIEW: "account-preview" })[message.type],
-        payload: { operations: message.operations } });
+      const { result } = await previewAccount(tab.id, message);
+      return result;
     }
     case "ACCOUNT_COMMIT":
       return await handleAccountCommit(message);

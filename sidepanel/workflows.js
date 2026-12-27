@@ -8,12 +8,36 @@ const NATURES = [
   ["温和", "特防 ↑ · 攻击 ↓"], ["温顺", "特防 ↑ · 防御 ↓"], ["自大", "特防 ↑ · 速度 ↓"], ["慎重", "特防 ↑ · 特攻 ↓"], ["浮躁", "无能力变化"],
 ];
 
+const PAGE_SIZE = 40;
+
+export function collectionPage(species, query, filter, requestedPage = 1) {
+  const term = query.trim().toLowerCase();
+  const exact = /^#\d+$/.test(term);
+  const number = /^#?\d+$/.test(term) ? String(Number(term.replace(/^#/, ""))) : null;
+  const matches = species.filter(row => {
+    if (filter === "owned" && !row.owned || filter === "missing" && row.owned || filter === "legendary" && !row.legendary) return false;
+    if (exact) return String(row.id) === number;
+    return !term || row.name.toLowerCase().includes(term) || (number !== null && String(row.id).includes(number));
+  });
+  // Put an exact number before partial matches, keeping the game's order otherwise.
+  const index = number === null ? -1 : matches.findIndex(row => String(row.id) === number);
+  if (index > 0) matches.unshift(...matches.splice(index, 1));
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const page = Math.max(1, Math.min(requestedPage, pages));
+  return { page, pages, count: matches.length, rows: matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) };
+}
+
+export function voucherChanges(inputs, counts) {
+  return inputs.map(input => ({ type: "setVoucher", key: input.dataset.voucherKey, value: Number(input.value) }))
+    .filter(operation => operation.value !== counts[operation.key]);
+}
+
 export function createWorkflows(api) {
   const { state, send, setBusy, createElement, presentError, responseError, toast,
     isUncertainResponse, isVerifiedResponse, engageSafetyLock, loadBackups,
     refreshAll, invalidatePreview } = api;
   const $ = selector => document.querySelector(selector);
-  const ui = { tab: "run", catalog: null, selected: null, preview: null, items: [], pending: [] };
+  const ui = { tab: "run", catalog: null, page: 1, pages: 1, selected: null, preview: null, items: [], pending: [] };
 
   function closePreview() {
     ui.preview = null;
@@ -21,6 +45,8 @@ export function createWorkflows(api) {
   }
 
   function switchPage(tab) {
+    const success = $(".toast.success");
+    if (success) success.hidden = true;
     ui.tab = tab;
     $(".app-shell").dataset.page = tab;
     for (const panel of document.querySelectorAll("[data-view]")) panel.hidden = panel.dataset.view !== tab;
@@ -51,6 +77,7 @@ export function createWorkflows(api) {
 
   async function loadCollection() {
     if (!state.model || state.busy) return;
+    resetCollection();
     if (!state.model.account?.canEditCollection) {
       $("#collection-status").textContent = "当前版本无法读取图鉴。要保存已有收藏，请到「备份」下载账号 .prsv。";
       return;
@@ -60,27 +87,53 @@ export function createWorkflows(api) {
       const response = await send({ type: "COLLECTION_CATALOG" });
       if (!response.ok) throw responseError(response, "无法读取图鉴");
       ui.catalog = response;
-      $("#collection-status").textContent = `${response.species.length} 只初始宝可梦 · 游戏 ${response.version}${response.eggMovesAvailable ? "" : " · 蛋招式数据暂不可用"}`;
       renderResults();
     } catch (error) { $("#collection-status").textContent = error.message; presentError(error); }
     finally { setBusy(false); }
   }
 
-  function renderResults() {
-    const list = $("#species-results"); list.replaceChildren();
-    const query = $("#species-search").value.trim().toLowerCase();
-    const filter = $("#species-filter").value;
-    const matches = (ui.catalog?.species || []).filter(row => (!query || row.name.toLowerCase().includes(query) || String(row.id).includes(query))
-      && (filter === "all" || filter === "owned" && row.owned || filter === "missing" && !row.owned || filter === "legendary" && row.legendary));
-    for (const row of matches.slice(0, 40)) {
+  function resetCollection() {
+    ui.catalog = null; ui.selected = null; ui.page = 1; ui.pages = 1;
+    closePreview();
+    $("#collection-form").hidden = true;
+    $("#species-results").replaceChildren();
+    $("#species-pager").hidden = true;
+    $("#collection-status").textContent = "进入对局后，即可加载图鉴。";
+  }
+
+  function updatePager() {
+    $("#species-prev").disabled = state.busy || ui.page <= 1;
+    $("#species-next").disabled = state.busy || ui.page >= ui.pages;
+  }
+
+  function renderResults(requestedPage = 1) {
+    if (!ui.catalog) return;
+    const { species, eggMovesAvailable } = ui.catalog;
+    const { page, pages, rows, count } = collectionPage(species, $("#species-search").value, $("#species-filter").value, requestedPage);
+    ui.page = page; ui.pages = pages;
+    if (ui.selected && !rows.includes(ui.selected)) {
+      ui.selected = null; closePreview(); $("#collection-form").hidden = true;
+    }
+    const owned = species.filter(row => row.owned).length;
+    $("#collection-status").textContent = `已解锁 ${owned} / ${species.length} · 匹配 ${count} 只${eggMovesAvailable ? "" : " · 蛋招式数据暂不可用"}`;
+    $("#species-pager").hidden = pages <= 1;
+    $("#species-page").textContent = `第 ${page} / ${pages} 页`;
+    updatePager();
+    const list = $("#species-results");
+    list.replaceChildren(); list.scrollTop = 0;
+    for (const row of rows) {
       const button = createElement("button", { className: "species-result", type: "button" });
       button.setAttribute("aria-pressed", String(ui.selected?.id === row.id));
       button.append(createElement("small", { text: `#${row.id}` }), createElement("strong", { text: row.name }),
         createElement("span", { className: `chip ${row.owned ? "chip-safe" : "chip-neutral"}`, text: row.owned ? "已解锁" : "未解锁" }));
-      button.addEventListener("click", () => selectSpecies(row)); list.append(button);
+      button.addEventListener("click", () => {
+        list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-pressed", "true");
+        selectSpecies(row);
+      });
+      list.append(button);
     }
-    if (ui.catalog && !matches.length) list.append(createElement("p", { className: "section-note", text: "没找到，换个名称或编号试试。" }));
-    if (matches.length > 40) list.append(createElement("p", { className: "section-note", text: `显示前 40 只，共 ${matches.length} 只。输入名称或编号可缩小范围。` }));
+    if (!count) list.append(createElement("p", { className: "section-note", text: "没找到，换个名称、编号或筛选条件试试。" }));
   }
 
   function choices(target, rows, field, title) {
@@ -115,7 +168,7 @@ export function createWorkflows(api) {
     choices("#starter-natures", row.natures, "natures", value => NATURES[value.index][0]);
     choices("#starter-egg-moves", row.eggMoves, "eggMoves", value => value.name);
     choices("#starter-abilities", row.abilities, "abilities", value => `${value.name}${value.index === 2 ? " · 隐藏特性" : ""}`);
-    renderResults(); api.updateActionState();
+    api.updateActionState();
     $("#collection-form").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
@@ -123,7 +176,7 @@ export function createWorkflows(api) {
     try {
       if (state.safetyLock || !state.model || state.model.readOnly) throw new Error("当前不可写入，请先刷新确认游戏状态");
       setBusy(true, "正在生成预览…");
-      const response = await send({ type: "ACCOUNT_PREVIEW", operations });
+      const response = await send({ type: "ACCOUNT_PREVIEW", accountIdentity: state.model.run.accountIdentity, operations });
       if (!response.ok) throw responseError(response, "账号预览失败");
       if (!response.diffs.length) { toast("这些内容你已经拥有！", "warning"); return; }
       ui.preview = response;
@@ -146,14 +199,14 @@ export function createWorkflows(api) {
       setBusy(true, "正在备份并保存账号修改…");
       let response;
       try { response = await send({ type: "ACCOUNT_COMMIT", clientRequestId, operations: preview.operations,
-        expectedSystem: preview.expectedSystem, expectedSystemJson: preview.expectedSystemJson }); }
+        accountIdentity: state.model.run.accountIdentity, expectedSystem: preview.expectedSystem, expectedSystemJson: preview.expectedSystemJson }); }
       catch (error) { engageSafetyLock({ action: "commit", clientRequestId, message: `账号保存通信中断：${error.message}` }); closePreview(); await loadBackups().catch(() => {}); return; }
       closePreview();
       if (isUncertainResponse(response)) { engageSafetyLock({ action: "commit", response, clientRequestId }); await loadBackups(); return; }
       if (!isVerifiedResponse(response)) throw responseError(response, "账号保存失败");
       toast(response.auditWarning ? `${response.message}；${response.auditWarning}` : response.message,
         response.auditWarning ? "warning" : "success", response.auditWarning ? 9000 : 6500);
-      ui.catalog = null; ui.selected = null; $("#collection-form").hidden = true;
+      resetCollection();
       await refreshAll({ quiet: true });
     } catch (error) { presentError(error); }
     finally { setBusy(false); if (ui.tab === "collection" && !state.safetyLock) void loadCollection(); }
@@ -249,14 +302,14 @@ export function createWorkflows(api) {
     for (const id of ["#collection-load-button", "#species-search", "#species-filter"]) {
       $(id).disabled = state.busy || !state.model?.account?.canEditCollection;
     }
+    updatePager();
     $("#item-load-button").disabled = state.busy || writeLocked;
     updateItem();
   }
 
   function renderModel(model) {
-    ui.pending = []; closePreview(); renderQueue(); renderVouchers(model);
+    ui.pending = []; resetCollection(); renderQueue(); renderVouchers(model);
     ui.items = []; renderItems();
-    ui.catalog = null; ui.selected = null; $("#collection-form").hidden = true; $("#species-results").replaceChildren();
     const owners = $("#item-owner"); owners.replaceChildren();
     for (const pokemon of model.party) { const option = createElement("option", { text: pokemon.name }); option.value = String(pokemon.id); owners.append(option); }
   }
@@ -285,7 +338,10 @@ export function createWorkflows(api) {
       });
     }
     $("#collection-load-button").addEventListener("click", () => void loadCollection());
-    $("#species-search").addEventListener("input", renderResults); $("#species-filter").addEventListener("change", renderResults);
+    $("#species-search").addEventListener("input", () => renderResults());
+    $("#species-filter").addEventListener("change", () => renderResults());
+    $("#species-prev").addEventListener("click", () => renderResults(ui.page - 1));
+    $("#species-next").addEventListener("click", () => renderResults(ui.page + 1));
     $("#collection-form").addEventListener("change", closePreview);
     $("#collection-form").addEventListener("submit", event => {
       event.preventDefault(); if (!ui.selected) return;
@@ -298,7 +354,8 @@ export function createWorkflows(api) {
       event.preventDefault();
       const inputs = [...document.querySelectorAll("[data-voucher-key]")];
       if (inputs.some(input => !/^\d+$/.test(input.value))) { toast("抽奖券数量请输入非负整数", "warning"); return; }
-      const operations = inputs.map(input => ({ type: "setVoucher", key: input.dataset.voucherKey, value: Number(input.value) }));
+      const operations = voucherChanges(inputs, state.model.account.voucherCounts);
+      if (!operations.length) { closePreview(); toast("券数未变，无需保存。", "warning"); return; }
       void previewAccount(operations);
     });
     $("#account-commit-button").addEventListener("click", () => void saveAccount());

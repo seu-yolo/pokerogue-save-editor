@@ -2,11 +2,13 @@
   <h1>洛托姆口袋 · 宝可梦肉鸽辅助工具</h1>
   <p>Rotom Pocket · PokéRogue Save Editor</p>
   <p>一个住在 Chrome 侧栏里的 PokéRogue 小帮手。</p>
-  <p><a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/tag/v1.0.1">下载安装包</a> · <a href="#安装">安装方法</a> · <a href="docs/USAGE.md">使用说明</a> · <a href="https://github.com/seu-yolo/pokerogue-save-editor/issues">反馈问题</a></p>
-  <p><sub>v1.0.1 · Chrome 116+ · 支持修改游戏 1.12.0.10 / 1.12.0.11</sub></p>
+  <p><a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/tag/v1.1.0">下载安装包</a> · <a href="#安装">安装方法</a> · <a href="docs/USAGE.md">使用说明</a> · <a href="https://github.com/seu-yolo/pokerogue-save-editor/issues">反馈问题</a></p>
+  <p><sub>v1.1.0 · Chrome 116+ · 支持修改游戏 1.12.3.3 / 1.12.0.11 / 1.12.0.10</sub></p>
 </div>
 
-> **游戏 1.12.3.3 仅支持只读模式。** 进入对局后点「刷新」，可查看对局和可用的备份选项。两种原生文件已在同版本离线 Guest 上验证导出。官网正式版没有菜单导入入口。[查看实测范围](docs/OFFLINE_TESTING.md)
+> **v1.1.0 已支持游戏 1.12.3.3 的存档修改。** 升级后在选择招式时点「刷新」，先到「备份」分别下载对局和账号文件。官网正式版没有菜单导入入口。
+>
+> Chrome 已实测官网公开登录页。写入、撤销和重载使用官网发布的前端搭配本机自建的开源服务端，原生文件恢复使用离线 Guest。未向官网正式账号写入。[实测记录与限制](docs/OFFLINE_TESTING.md#chrome-实测与后续维护)
 
 洛托姆口袋是宝可梦肉鸽（PokéRogue）的非官方存档修改器。你可以为当前队伍补给，解锁喜欢的初始伙伴，或补充扭蛋资源。直接在侧栏操作，不用打开开发者工具；切换波数或存档后也能继续使用。
 
@@ -15,14 +17,14 @@
 <table>
   <tr><th>局内补给</th><th>永久收藏</th><th>扭蛋资源</th></tr>
   <tr>
-    <td valign="top"><a href="docs/assets/readme-minimal/run.jpg"><img src="docs/assets/readme-minimal/run.jpg" width="260" alt="局内页：自定金钱，恢复 HP、异常状态和 PP"></a></td>
-    <td valign="top"><a href="docs/assets/readme-minimal/collection.jpg"><img src="docs/assets/readme-minimal/collection.jpg" width="260" alt="收藏页：选择初始伙伴和闪光外观"></a></td>
-    <td valign="top"><a href="docs/assets/readme-minimal/gacha.jpg"><img src="docs/assets/readme-minimal/gacha.jpg" width="260" alt="扭蛋页：填写抽奖券的目标总数量"></a></td>
+    <td valign="top"><a href="docs/assets/v1.1.0/run.png"><img src="docs/assets/v1.1.0/run.png" width="260" alt="局内页显示游戏版本、金钱与撤销入口"></a></td>
+    <td valign="top"><a href="docs/assets/v1.1.0/collection.png"><img src="docs/assets/v1.1.0/collection.png" width="260" alt="收藏页用编号精确查找火焰鸟并选择闪光外观"></a></td>
+    <td valign="top"><a href="docs/assets/v1.1.0/gacha.png"><img src="docs/assets/v1.1.0/gacha.png" width="260" alt="扭蛋页填写抽奖券的目标总数量"></a></td>
   </tr>
   <tr><td>金钱自己填，队伍一起恢复。</td><td>就决定是你了！</td><td>随机孵化，保留惊喜。</td></tr>
 </table>
 
-<sub>截图来自合成数据界面预览，未连接游戏或执行保存。点击图片可以看大图；可选配置以游戏图鉴为准。</sub>
+<sub>截图来自 v1.1.0 的 Chrome 侧栏与隔离测试账号，游戏版本为 1.12.3.3。点击图片可以看大图。另见<a href="docs/assets/v1.1.0/backup.png">备份页</a>。</sub>
 
 ## 认识宝可梦肉鸽
 
@@ -47,26 +49,32 @@
 | 页面 | 可以做什么 |
 | --- | --- |
 | 局内 | 自定金钱、全队恢复，补充精灵球与受支持的道具；调整亲密度、宝可病毒、进化和 IV；单次等待当地稀有野生遭遇 |
-| 收藏 | 永久解锁初始伙伴，定制闪光、可选形态、性格、蛋招式和特性，保留已有收藏；新增内容在下次开局时使用 |
+| 收藏 | 翻页浏览、按名称搜索或用 `#146` 精确查找。解锁初始伙伴，定制闪光、形态、性格、蛋招式和特性，下次开局时可用 |
 | 扭蛋 | 设置四种抽奖券的目标总数，选择三台官方扭蛋机的来源，添加内容未知的随机传说蛋，仍需完成 100 波孵化时间 |
 | 备份 | 导出原生对局／账号 `.prsv`，查看本机修改记录；局内修改支持同状态撤销 |
 
-金钱和券数填的是最终总量。道具显示当前层数、游戏中的实际上限和剩余额度；持有道具按所选宝可梦分别计算。完整功能范围见 [使用说明](docs/USAGE.md)。
+金钱和券数填的是最终总量，只有改过的券种会提交。道具显示当前层数、游戏中的实际上限和剩余额度，持有道具按所选宝可梦分别计算。完整功能范围见 [使用说明](docs/USAGE.md)。
 
 <a id="安装"></a>
 
 ## 下载与安装
 
-官网玩家下载 [RogueSave-v1.0.1.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.1/RogueSave-v1.0.1.zip)，解压后安装。安装无需 Node.js。GitHub 自动生成的 `Source code` ZIP 仅供开发使用。
+官网玩家下载 [RogueSave-v1.1.0.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.1.0/RogueSave-v1.1.0.zip)，解压后安装。安装无需 Node.js。GitHub 自动生成的 `Source code` ZIP 仅供开发使用。
 
 1. 在 Chrome 打开 `chrome://extensions/`，开启右上角的“开发者模式”。
 2. 点“加载已解压的扩展程序”，选择直接包含 `manifest.json` 的文件夹。
 3. 打开 [游戏官网](https://pokerogue.net/)；若已经打开，刷新一次游戏页面。
 4. 点击浏览器工具栏的“洛托姆口袋”图标打开侧栏。找不到图标时，在扩展菜单里将它固定。
 
-本机离线游戏使用 [RogueSave-Offline-v1.0.1.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.1/RogueSave-Offline-v1.0.1.zip)，只连接 `http://127.0.0.1:8000`，不包含游戏本体。准备方法见 [离线版说明](docs/OFFLINE_TESTING.md)。
+本机离线游戏使用 [RogueSave-Offline-v1.1.0.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.1.0/RogueSave-Offline-v1.1.0.zip)，只连接 `http://127.0.0.1:8000`，不包含游戏本体。准备方法见 [离线版说明](docs/OFFLINE_TESTING.md)。
 
-升级时更新原来加载的文件夹，再到扩展管理页点“重新加载”。不要卸载扩展或清空数据，否则本机备份和待确认记录可能丢失。`RogueSave` 是项目早期名称，安装包暂时沿用它。
+### 从旧版升级
+
+1. 等保存结束，核对待确认记录，导出需要保留的备份。
+2. 把对应 ZIP 解压到原来加载的文件夹，确认新版 `manifest.json` 在原位置，避免多套一层目录。
+3. 在 `chrome://extensions/` 找到「洛托姆口袋」，点该扩展卡片上的**重新加载**。再刷新游戏页，重新打开侧栏。
+
+即使已经显示 `1.1.0`，Chrome 仍可能在运行旧后台。若提示「扩展更新未完成」，请重做第 3 步。请勿卸载扩展或清空数据，以免丢失本机备份和待确认记录。`RogueSave` 是项目早期名称，安装包暂时沿用它。
 
 ## 第一次使用
 
@@ -77,7 +85,7 @@
 
 收藏和券数同样先预览再确认。添加道具时，选好数量和持有者，点“加入本次修改”，最后一起预览并保存。[道具操作示例](docs/assets/usage-run-items-v1.0.0.jpg)
 
-切换存档后，点口袋顶部“↻ 刷新”重新连接，游戏页保持原样。更新扩展代码则需要在扩展管理页“重新加载”。
+切换账号或存档后，点口袋顶部「↻ 刷新」重新连接，核对当前数值再操作。更新扩展代码则需要在扩展管理页「重新加载」。
 
 ## 常见问题
 
@@ -91,7 +99,7 @@
 <details>
 <summary>保存显示“结果待确认”</summary>
 
-先暂停修改，保留本机记录，按提示刷新核对；必要时关闭原游戏标签页，新开同一账号和存档。不要重复保存或卸载扩展来解锁。[详细处理方法](docs/USAGE.md#保存失败或结果待确认)
+先暂停修改，点「导出对应 JSON」留存记录。收藏、券或蛋的保存结果不明时，关闭原游戏标签页，在新标签页进入同一账号和对局，再点口袋「刷新」并核对实际数值。不要重复保存或卸载扩展来解锁。[详细处理方法](docs/USAGE.md#保存失败或结果待确认)
 
 </details>
 

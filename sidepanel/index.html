@@ -30,6 +30,17 @@
         </div>
       </section>
 
+      <section id="pending-write" class="notice notice-warning" aria-labelledby="pending-heading" hidden>
+        <strong id="pending-heading">保存结果待确认 · 请勿重复提交</strong>
+        <p id="pending-guidance" role="alert"></p>
+        <button id="pending-export-button" type="button" class="mini-button" hidden>导出对应 JSON</button>
+        <details class="context-details">
+          <summary>查看原因与备份说明</summary>
+          <p id="pending-reason"></p>
+          <p>下方可能仍显示未确认的输入值。请保留修改前下载的 .prsv。现在下载的文件只反映当前状态。JSON 用于核对记录，无法直接导入游戏。</p>
+        </details>
+      </section>
+
       <section class="card connection-help" aria-labelledby="guide-title">
         <h2 id="guide-title">连接游戏</h2>
         <ol>
@@ -73,10 +84,15 @@
 
         <section id="view-collection" role="tabpanel" aria-labelledby="tab-collection" data-view="collection" hidden>
           <div class="page-heading illustrated-heading"><div><span class="eyebrow">你的初始伙伴</span><h2>就决定是你了！</h2><p>解锁你喜欢的宝可梦（支持定制）</p></div><span class="rotom-sprite" aria-hidden="true"><img src="assets/rotom-sprite-sheet.png" alt="" width="261" height="261"></span></div>
-          <label class="field"><span>搜索宝可梦</span><input id="species-search" type="search" placeholder="名称或编号，例如：盖欧卡 / 382" autocomplete="off"></label>
+          <label class="field"><span>搜索宝可梦</span><input id="species-search" type="search" placeholder="名称或编号，输入 #382 精确查找" autocomplete="off" aria-controls="species-results"></label>
           <div class="filter-bar"><select id="species-filter" aria-label="筛选宝可梦"><option value="all">全部</option><option value="missing">未解锁</option><option value="owned">已解锁</option><option value="legendary">传说与幻兽</option></select><button id="collection-load-button" type="button" class="mini-button">刷新图鉴</button></div>
           <p id="collection-status" class="section-note" role="status">进入对局后，即可加载图鉴。</p>
           <div id="species-results" class="search-results" aria-label="宝可梦搜索结果"></div>
+          <nav id="species-pager" class="species-pager" aria-label="图鉴翻页" hidden>
+            <button id="species-prev" type="button" class="mini-button" aria-controls="species-results">上一页</button>
+            <span id="species-page" role="status"></span>
+            <button id="species-next" type="button" class="mini-button" aria-controls="species-results">下一页</button>
+          </nav>
           <form id="collection-form" class="card" hidden>
             <div class="section-heading"><div><span class="eyebrow">永久初始宝可梦</span><h2 id="species-title">宝可梦</h2></div><span id="species-owned" class="chip"></span></div>
             <label class="field"><span>闪光外观</span><select id="starter-shiny"><option value="keep">保留已有；新伙伴使用普通外观</option><option value="normal">普通外观</option><option value="0">黄闪 · 1 级</option><option value="1">蓝闪 · 2 级</option><option value="2">红闪 · 3 级</option></select></label>
@@ -92,7 +108,12 @@
 
         <section id="view-gacha" role="tabpanel" aria-labelledby="tab-gacha" data-view="gacha" hidden>
           <div class="page-heading illustrated-heading"><div><span class="eyebrow">随机孵化，保留惊喜！</span><h2>扭蛋小站</h2><p>补充抽奖券和传说蛋，孵化后揭晓。</p></div><span class="egg-icon egg-icon--large" aria-hidden="true"><img src="assets/egg-icons.png" alt="" width="64" height="15"></span></div>
-          <form id="voucher-form" class="card"><div class="section-heading"><h2>抽奖券</h2><span class="chip chip-neutral">账号资源</span></div><div id="voucher-list" class="voucher-grid"></div><p class="section-note" title="设置最终总数量，不是追加数量；不会抽蛋或消耗抽奖券。">填你想要的数量</p><button id="voucher-preview-button" class="button button-primary full-width" type="submit">预览券数修改</button></form>
+          <form id="voucher-form" class="card">
+            <div class="section-heading"><h2>抽奖券</h2><span class="chip chip-neutral">账号资源</span></div>
+            <div id="voucher-list" class="voucher-grid"></div>
+            <p class="section-note" title="设置最终总数量，不是追加数量；不会抽蛋或消耗抽奖券。">填你想要的数量（最终总数），只保存改过的券种。</p>
+            <button id="voucher-preview-button" class="button button-primary full-width" type="submit">预览券数修改</button>
+          </form>
         </section>
 
         <section class="card encounter-card" data-view="run">
@@ -266,7 +287,10 @@
     <div id="busy-overlay" class="busy-overlay" hidden>
       <div class="busy-box"><div class="spinner"></div><strong id="busy-text">处理中…</strong></div>
     </div>
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="toast" hidden>
+      <span id="toast-message" role="status" aria-live="polite"></span>
+      <button id="toast-dismiss" type="button" class="icon-button" aria-label="关闭提示">×</button>
+    </div>
     <script type="module" src="app.js"></script>
   </body>
 </html>
