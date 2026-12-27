@@ -2,9 +2,11 @@
   <h1>洛托姆口袋 · 宝可梦肉鸽辅助工具</h1>
   <p>Rotom Pocket · PokéRogue Save Editor</p>
   <p>一个住在 Chrome 侧栏里的 PokéRogue 小帮手。</p>
-  <p><a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/tag/v1.0.0">下载安装包</a> · <a href="#安装">安装方法</a> · <a href="docs/USAGE.md">使用说明</a> · <a href="https://github.com/seu-yolo/pokerogue-save-editor/issues">反馈问题</a></p>
-  <p><sub>v1.0.0 · Chrome 116+ · 适配游戏 1.12.0.10 / 1.12.0.11</sub></p>
+  <p><a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/tag/v1.0.1">下载安装包</a> · <a href="#安装">安装方法</a> · <a href="docs/USAGE.md">使用说明</a> · <a href="https://github.com/seu-yolo/pokerogue-save-editor/issues">反馈问题</a></p>
+  <p><sub>v1.0.1 · Chrome 116+ · 支持修改游戏 1.12.0.10 / 1.12.0.11</sub></p>
 </div>
+
+> **游戏 1.12.3.3 仅支持只读模式。** 进入对局后点「刷新」，可查看对局和可用的备份选项。两种原生文件已在同版本离线 Guest 上验证导出。官网正式版没有菜单导入入口。[查看实测范围](docs/OFFLINE_TESTING.md)
 
 洛托姆口袋是宝可梦肉鸽（PokéRogue）的非官方存档修改器。你可以为当前队伍补给，解锁喜欢的初始伙伴，或补充扭蛋资源。直接在侧栏操作，不用打开开发者工具；切换波数或存档后也能继续使用。
 
@@ -55,21 +57,21 @@
 
 ## 下载与安装
 
-官网玩家下载 [RogueSave-v1.0.0.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.0/RogueSave-v1.0.0.zip)，解压后安装。下载安装包不需要 Node.js；GitHub 的 `Source code` ZIP 是源码，不是扩展安装包。
+官网玩家下载 [RogueSave-v1.0.1.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.1/RogueSave-v1.0.1.zip)，解压后安装。安装无需 Node.js。GitHub 自动生成的 `Source code` ZIP 仅供开发使用。
 
 1. 在 Chrome 打开 `chrome://extensions/`，开启右上角的“开发者模式”。
 2. 点“加载已解压的扩展程序”，选择直接包含 `manifest.json` 的文件夹。
 3. 打开 [游戏官网](https://pokerogue.net/)；若已经打开，刷新一次游戏页面。
 4. 点击浏览器工具栏的“洛托姆口袋”图标打开侧栏。找不到图标时，在扩展菜单里将它固定。
 
-本机离线游戏使用 [RogueSave-Offline-v1.0.0.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.0/RogueSave-Offline-v1.0.0.zip)，只连接 `http://127.0.0.1:8000`，不包含游戏本体。准备方法见 [离线版说明](docs/OFFLINE_TESTING.md)。
+本机离线游戏使用 [RogueSave-Offline-v1.0.1.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.0.1/RogueSave-Offline-v1.0.1.zip)，只连接 `http://127.0.0.1:8000`，不包含游戏本体。准备方法见 [离线版说明](docs/OFFLINE_TESTING.md)。
 
 升级时更新原来加载的文件夹，再到扩展管理页点“重新加载”。不要卸载扩展或清空数据，否则本机备份和待确认记录可能丢失。`RogueSave` 是项目早期名称，安装包暂时沿用它。
 
 ## 第一次使用
 
-1. 只保留一个游戏标签页，进入要修改的对局，停在等待选择招式的界面。
-2. 在“备份”下载修改前的原生对局／账号 `.prsv`，留在自己电脑上。
+1. 只保留一个游戏标签页。若显示“待开局”，新建或继续对局，等到可以选择招式时点侧栏“↻ 刷新”。
+2. 在“备份”分别下载对局和账号 `.prsv`，确认文件已保存。若显示“只读”，请停在这一步。
 3. 选择要修改的内容。例如把金钱填成 `300000`，或点“一键全恢复”；此时还没有保存。
 4. 点“预览”，核对后再点“保存修改”。预览和保存期间先别继续战斗。
 
@@ -96,7 +98,7 @@
 <details>
 <summary>备份和撤销有什么区别？</summary>
 
-局内撤销要求停留在修改后的同一状态。收藏、券和蛋暂不支持一键撤销。兼容离线版可在“数据管理”中导入原生备份，官网正式版目前没有这个导入入口。修改后再导出的文件不能代替修改前的备份。[备份与撤销说明](docs/USAGE.md#备份与撤销)
+保存后留在同一状态，在“局内”顶部点“撤销上一次局内修改”。收藏、券和蛋暂不支持一键撤销。兼容离线版可在“管理数据”中导入原生备份，官网正式版目前没有这个导入入口。修改后再导出的文件不能代替修改前的备份。[备份与撤销说明](docs/USAGE.md#备份与撤销)
 
 </details>
 

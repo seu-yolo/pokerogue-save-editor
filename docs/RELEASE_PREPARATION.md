@@ -1,5 +1,7 @@
 # 首发准备
 
+本文保留首发时的检查记录。后续进展见 [v1.0.1 发布说明](releases/v1.0.1.md) 和 [Chrome 实测与后续维护](OFFLINE_TESTING.md#chrome-实测与后续维护)。
+
 首发版本统一为 `1.0.0`，安装包在 [GitHub Releases](https://github.com/seu-yolo/pokerogue-save-editor/releases/tag/v1.0.0) 提供。原开发工作区和 Chrome 已加载的扩展目录保持不变；本地安装产物在独立仓库的 `dist/`。
 
 ## 仓库整理
