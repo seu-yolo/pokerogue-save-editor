@@ -51,6 +51,10 @@ export function createWorkflows(api) {
 
   async function loadCollection() {
     if (!state.model || state.busy) return;
+    if (!state.model.account?.canEditCollection) {
+      $("#collection-status").textContent = "当前版本无法读取图鉴。要保存已有收藏，请到「备份」下载账号 .prsv。";
+      return;
+    }
     try {
       setBusy(true, "正在加载图鉴…");
       const response = await send({ type: "COLLECTION_CATALOG" });
@@ -242,7 +246,9 @@ export function createWorkflows(api) {
     for (const button of document.querySelectorAll("[data-tab]")) button.disabled = state.busy;
     $("#account-commit-button").disabled = state.busy || writeLocked || !ui.preview;
     $("#account-cancel-button").disabled = state.busy;
-    $("#collection-load-button").disabled = state.busy || !state.model;
+    for (const id of ["#collection-load-button", "#species-search", "#species-filter"]) {
+      $(id).disabled = state.busy || !state.model?.account?.canEditCollection;
+    }
     $("#item-load-button").disabled = state.busy || writeLocked;
     updateItem();
   }

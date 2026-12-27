@@ -30,6 +30,16 @@
         </div>
       </section>
 
+      <section class="card connection-help" aria-labelledby="guide-title">
+        <h2 id="guide-title">连接游戏</h2>
+        <ol>
+          <li>打开 <strong id="game-target"></strong>，只保留一个游戏标签页。</li>
+          <li>新建或继续对局，停在可以选择招式的界面。</li>
+          <li>保持游戏标签页在前台，点上方「刷新」。</li>
+        </ol>
+        <p class="section-note">支持修改的游戏版本 <span id="supported-versions"></span></p>
+      </section>
+
       <nav class="page-tabs" role="tablist" aria-label="修改器功能">
         <button id="tab-run" type="button" role="tab" aria-selected="true" aria-controls="view-run" data-tab="run"><img src="assets/poke-ball.svg" alt="" width="20" height="20">局内</button>
         <button id="tab-collection" type="button" role="tab" aria-selected="false" aria-controls="view-collection" tabindex="-1" data-tab="collection"><img src="assets/sparkle.svg" alt="" width="20" height="20">收藏</button>
@@ -54,11 +64,11 @@
             <div><span>回合</span><strong id="run-turn">—</strong></div>
           </div>
           <details class="context-details"><summary>对局详情</summary><p id="run-seed" class="muted mono"></p></details>
+          </details>
           <div id="read-only-warning" class="notice notice-warning" hidden></div>
           <div class="toolbar compact-toolbar">
-            <button id="undo-button" class="button button-secondary" type="button" disabled>撤销上一次</button>
+            <button id="undo-button" class="button button-secondary" type="button" hidden disabled>撤销上一次局内修改</button>
           </div>
-          </details>
         </section>
 
         <section id="view-collection" role="tabpanel" aria-labelledby="tab-collection" data-view="collection" hidden>
@@ -218,9 +228,12 @@
           <div class="page-heading illustrated-heading"><div><span class="eyebrow">出发前留一份</span><h2>备份背包</h2><p>存档和修改记录，收在自己电脑里。</p></div><img class="spot-art" src="assets/satchel.svg" alt="" width="64" height="64"></div>
           <div class="card native-backup-card">
             <div class="section-heading"><h2>游戏原生备份</h2><span class="chip chip-neutral">本机文件</span></div>
-            <p class="section-note">修改前下载一份。对局和账号分别保存。</p>
-            <div class="toolbar"><button id="native-backup-button" class="button button-secondary" type="button">下载对局 .prsv</button><button id="system-backup-button" class="button button-secondary" type="button">下载账号 .prsv</button></div>
-            <details class="context-details"><summary>备份怎么恢复？</summary><p class="section-note">官网正式版不能通过菜单导入恢复；兼容的离线版可在游戏“数据管理”中导入。局内撤销需停留在修改后的同一状态，收藏、券和蛋暂不支持一键撤销。</p></details>
+            <p class="section-note">修改前分别下载，确认文件已保存。官网正式版不能通过菜单导入恢复。</p>
+            <div class="backup-options">
+              <div><button id="native-backup-button" class="button button-secondary" type="button" aria-describedby="run-backup-scope">下载对局 .prsv</button><small id="run-backup-scope">当前槽位的队伍、金钱和道具</small></div>
+              <div><button id="system-backup-button" class="button button-secondary" type="button" aria-describedby="account-backup-scope">下载账号 .prsv</button><small id="account-backup-scope">全部槽位共用的收藏、券和蛋</small></div>
+            </div>
+            <details class="context-details"><summary>备份怎么恢复？</summary><p class="section-note">在兼容离线版的「管理数据」中，选「导入存档」恢复对局，选「导入数据」恢复账号。导入会覆盖对应数据，先备份当前进度。局内撤销需停留在修改后的同一状态，收藏、券和蛋暂不支持一键撤销。</p></details>
           </div>
         </section>
         <details class="card details-card history-card" data-view="backup" open hidden>
@@ -245,6 +258,7 @@
         <span id="action-context" class="action-context">局内修改 · 先预览，再保存</span>
         <button id="preview-button" class="button button-secondary" type="button" disabled>预览</button>
         <button id="commit-button" class="button button-primary" type="button" disabled>保存修改</button>
+        <button id="view-backups-button" class="button button-secondary" type="button" hidden>查看备份</button>
       </div>
       <section id="account-preview" class="card account-preview" hidden role="region" aria-label="账号修改预览"><div class="section-heading"><h2>确认账号修改</h2><button id="account-cancel-button" class="icon-button" type="button" aria-label="关闭账号预览">×</button></div><div id="account-preview-list" class="diff-list"></div><p class="section-note">保存前自动备份账号数据。</p><button id="account-commit-button" class="button button-primary full-width" type="button">确认保存账号</button></section>
     </div>

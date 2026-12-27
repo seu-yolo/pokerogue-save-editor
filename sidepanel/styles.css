@@ -54,6 +54,19 @@ img { image-rendering: pixelated; }
 .connection-card:has(.spinner[hidden]) { border: 0; box-shadow: none; padding: 2px 4px 8px; margin: 0; background: transparent; }
 .app-shell:has(#connection-chip.chip-safe) .connection-card strong { color: var(--green); }
 .app-shell:has(#connection-chip.chip-warning) .connection-card strong { color: var(--yellow); }
+.app-shell:has(#editor[hidden]) :is(.page-tabs, .sticky-actions, .account-preview),
+.app-shell:has(#editor:not([hidden])) .connection-help { display: none; }
+.connection-help { margin-top: 10px; }
+.connection-help h2 { margin: 0; font-size: 18px; font-weight: 400; color: var(--warm); }
+.connection-help ol { padding-left: 22px; }
+.connection-help li { margin: 8px 0; }
+.connection-help li::marker, .connection-help strong { color: var(--green); }
+.connection-help .section-note { padding-top: 10px; border-top: 1px solid var(--border); }
+.connection-help span { display: block; color: var(--text); }
+.backup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(139px, 100%), 1fr)); gap: 12px; margin: 14px 0; }
+.backup-options button { width: 100%; }
+.backup-options small { display: block; margin-top: 7px; font-size: 12px; color: var(--muted); }
+.compact-toolbar:has(#undo-button[hidden]) { display: none; }
 .spinner { width: 20px; height: 20px; flex: none; border: 3px solid var(--border); border-top-color: var(--green); animation: spin .9s steps(8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .chip, .safety-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 7px; border: 1px solid var(--border); font-size: 12px; font-weight: 400; white-space: nowrap; line-height: 1.5; }
@@ -214,6 +227,7 @@ input:disabled, select:disabled { opacity: .6; }
 .privacy-note { margin: 20px 0 0; color: var(--muted); text-align: center; }
 .sticky-actions { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; padding: 10px max(14px, calc((100vw - 492px) / 2)) calc(12px + env(safe-area-inset-bottom)); border-top: 3px solid var(--warm); background: var(--bg); box-shadow: 0 -5px 0 #090f1c80; }
 .action-context { grid-column: 1 / -1; color: var(--muted); text-align: center; }
+#view-backups-button { grid-column: 1 / -1; }
 .sticky-actions .button { min-height: 46px; }
 .busy-overlay { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: #090f1cce; }
 .busy-box { display: flex; align-items: center; gap: 12px; min-width: 190px; padding: 18px; border: 2px solid var(--warm); background: var(--surface); box-shadow: 3px 3px #090f1c; }

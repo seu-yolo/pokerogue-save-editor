@@ -1,6 +1,7 @@
 import {
   BALL_LABELS,
   EDITOR_VERSION,
+  SUPPORTED_GAME_VERSIONS,
   ValidationError,
   buildLegendaryEggRequest,
   buildOperations,
@@ -11,6 +12,8 @@ import { createWorkflows } from "./workflows.js";
 import { GAME_ORIGIN } from "../src/shared/game-target.js";
 
 document.querySelector("#tool-version").textContent = `v${EDITOR_VERSION}`;
+document.querySelector("#game-target").textContent = new URL(GAME_ORIGIN).host;
+document.querySelector("#supported-versions").textContent = SUPPORTED_GAME_VERSIONS.join(" / ");
 
 const LEGACY_SAFETY_LOCK_STORAGE_KEY = "roguesave.sidepanel.safety-lock.v1";
 const SAFETY_LOCK_STORAGE_PREFIX = "roguesave.sidepanel.safety-lock.v2.";
@@ -153,13 +156,8 @@ function presentError(error, fallback = "操作失败") {
 function setConnection(kind, title, message) {
   const chip = $("#connection-chip");
   chip.className = `chip ${kind === "safe" ? "chip-safe" : kind === "warning" ? "chip-warning" : "chip-neutral"}`;
-  chip.textContent = kind === "safe"
-    ? "已连接"
-    : kind === "warning"
-      ? state.safetyLock ? "已锁定" : "只读"
-      : kind === "loading"
-        ? "连接中"
-        : "未连接";
+  const labels = { safe: "已连接", idle: "待开局", warning: state.safetyLock ? "已锁定" : "只读", loading: "连接中" };
+  chip.textContent = labels[kind] || "未连接";
   $("#connection-title").textContent = title;
   $("#connection-message").textContent = message;
   $("#connection-card").querySelector(".spinner").hidden = kind !== "loading";
@@ -279,10 +277,10 @@ function persistSafetyLock() {
 function syncWriteAccessUi() {
   const nativeButton = $("#native-backup-button");
   if (state.safetyLock) {
-    nativeButton.textContent = "下载当前状态 .prsv";
+    nativeButton.textContent = "下载当前对局 .prsv";
     nativeButton.title = "结果待确认期间导出的文件不是修改前备份，只用于留存当前状态";
   } else {
-    nativeButton.textContent = "下载原生 .prsv";
+    nativeButton.textContent = "下载对局 .prsv";
     nativeButton.removeAttribute("title");
   }
 
@@ -297,7 +295,9 @@ function syncWriteAccessUi() {
   warning.textContent = locked
     ? safetyLockGuidance()
     : state.model.readOnly
-      ? `当前仅允许查看和导出：${state.model.readOnlyReason}`
+      ? state.model.capabilities?.nativeBackup
+        ? "在「备份」中可以分别下载对局和账号文件。"
+        : "当前只能查看对局，游戏未提供可用的导出接口。"
       : "";
 
   setEditorReadOnly(locked || state.model.readOnly);
@@ -376,10 +376,18 @@ function invalidatePreview() {
 
 function updateActionState() {
   const writeLocked = !state.model || state.model.readOnly || Boolean(state.safetyLock);
+  $("#action-context").textContent = state.safetyLock
+    ? "保存结果待确认 · 请先核对记录"
+    : state.model?.readOnly ? "只读模式 · 暂停修改" : "局内修改 · 先预览，再保存";
+  $("#view-backups-button").hidden = !writeLocked;
+  $("#view-backups-button").disabled = state.busy;
+  $("#preview-button").hidden = writeLocked;
+  $("#commit-button").hidden = writeLocked;
   $("#preview-button").disabled = state.busy || writeLocked;
   $("#commit-button").disabled = state.busy || writeLocked || !state.preview;
 
   const undoCandidate = findUndoCandidate();
+  $("#undo-button").hidden = !undoCandidate || writeLocked;
   $("#undo-button").disabled = state.busy || !undoCandidate || writeLocked;
   $("#native-backup-button").disabled = state.busy || !state.model?.capabilities?.nativeBackup;
   const account = state.model?.account;
@@ -794,7 +802,7 @@ async function loadBackups() {
 async function inspect() {
   setConnection("loading", "找找你的对局…", "正在读取当前存档，稍等一下。 ");
   const response = await send({ type: "INSPECT" });
-  if (!response.ok) throw new Error(response.message);
+  if (!response.ok) throw responseError(response, "暂时无法读取对局");
   renderModel(response.model);
 }
 
@@ -881,9 +889,11 @@ async function refreshAll({ quiet = false, unlockSafety = false } = {}) {
     } else {
       state.model = null;
       $("#editor").hidden = true;
-      setConnection("error", "无法连接当前活动对局", error?.message || "请打开 PokéRogue 并进入对局后重试。 ");
+      const waiting = error.code === "NO_ACTIVE_RUN";
+      setConnection(waiting ? "idle" : "error", waiting ? "正在等待对局" : "暂时无法连接对局",
+        error?.message || "请打开 PokéRogue 并进入对局后重试。");
     }
-    if (!quiet) presentError(error, "连接游戏失败");
+    if (!quiet && error.code !== "NO_ACTIVE_RUN") presentError(error, "连接游戏失败");
   } finally {
     if (!quiet) setBusy(false);
     updateActionState();
@@ -1131,6 +1141,10 @@ $("#editor-form").addEventListener("submit", event => {
 });
 $("#refresh-button").addEventListener("click", () => void refreshPocket());
 $("#pocket-refresh-button").addEventListener("click", () => void refreshPocket());
+$("#view-backups-button").addEventListener("click", () => {
+  $("#tab-backup").click();
+  $("#tab-backup").focus();
+});
 $("#preview-button").addEventListener("click", () => void previewChanges());
 $("#commit-button").addEventListener("click", () => void commitChanges());
 $("#native-backup-button").addEventListener("click", () => void exportNative());

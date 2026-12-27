@@ -19,7 +19,7 @@ function fixture({ disconnected = false, rejectAcknowledgement = false, busy = f
     setBusy: value => { state.busy = value; events.push(["busy", value]); },
     inspect: async () => {
       events.push(["inspect"]);
-      if (disconnected) throw new Error("无法连接游戏");
+      if (disconnected) throw Object.assign(new Error("无法连接游戏"), { code: disconnected });
       state.model = { readOnly: false }; editor.hidden = false;
     },
     loadBackups: async () => { events.push(["backups"]); },
@@ -31,7 +31,7 @@ function fixture({ disconnected = false, rejectAcknowledgement = false, busy = f
     clearSafetyLock: id => { assert.equal(id, "existing-lock"); state.safetyLock = null; return true; },
     syncWriteAccessUi: () => { events.push(["keep-locked"]); },
     setConnection: (...args) => { events.push(["connection", ...args]); },
-    presentError: () => {}, updateActionState: () => {}, toast: () => {},
+    presentError: () => events.push(["error"]), updateActionState: () => {}, toast: () => {},
   });
   vm.runInContext(functionSource("refreshAll") + "\n" + functionSource("refreshPocket"), context);
   return { state, editor, events, click: () => vm.runInContext("refreshPocket()", context) };
@@ -53,6 +53,16 @@ test("refresh connection errors preserve the safety lock and permit another atte
   assert.equal(f.events.some(([event]) => event === "acknowledge"), false);
   await f.click();
   assert.equal(f.events.filter(([event]) => event === "inspect").length, 2);
+  assert.equal(f.events.filter(([event]) => event === "error").length, 2);
+});
+
+test("waiting for a run gives guidance without an error toast or unlocking a pending write", async () => {
+  const f = fixture({ disconnected: "NO_ACTIVE_RUN" });
+  await f.click();
+  assert.equal(f.editor.hidden, true);
+  assert.equal(f.state.safetyLock.lockId, "existing-lock");
+  assert.ok(f.events.some(([event, kind]) => event === "connection" && kind === "idle"));
+  assert.ok(!f.events.some(([event]) => event === "error" || event === "acknowledge"));
 });
 
 test("failed unlock retains the connected editor and export tools without clearing the lock", async () => {

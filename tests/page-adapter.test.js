@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { EDITOR_VERSION } from "../src/shared/core.js";
 import { afterEach, test } from "node:test";
 import { readFile } from "node:fs/promises";
 
@@ -622,7 +623,7 @@ function accountFixture({ save = "success" } = {}) {
     forms: [{ formName: "基础" }, { formName: "不可选", isStarterSelectable: false }],
     getFullUnlocksData: () => id === 1 ? 1n | 2n | 4n | 16n | 32n | 64n | 128n | 256n : 1n | 2n | 4n | 16n | 128n,
   });
-  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: "1.12.0.10", adapterVersion: "1.0.0",
+  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: "1.12.0.10", adapterVersion: EDITOR_VERSION,
     registry: { getSpecies: species, getAllStarters: () => [1, 2] },
     eggMoves: { 1: [10, 20, 30, 40], 2: [10, 20, 30, 40] },
     moves: Object.fromEntries([10, 20, 30, 40].map(id => [id, { id, power: 100, name: `招式${id}` }])),
@@ -681,7 +682,7 @@ class AddedModifier {
 
 function itemFixture(options = {}) {
   const fixture = makeScene(options); bindScene(fixture.scene);
-  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: "1.12.0.10", adapterVersion: "1.0.0", itemLookup: id => ["SHINY_CHARM", "LEFTOVERS"].includes(id) ? () => {
+  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: "1.12.0.10", adapterVersion: EDITOR_VERSION, itemLookup: id => ["SHINY_CHARM", "LEFTOVERS"].includes(id) ? () => {
     const type = { id, testOfficial: true, name: id === "SHINY_CHARM" ? "闪耀护符" : "吃剩的东西", getDescription: () => "官方道具说明",
       newModifier: pokemon => new AddedModifier(type, pokemon?.id ?? null) };
     return type;
@@ -796,7 +797,7 @@ test("collection discovers data behind the running BattleScene without following
   assert.equal(result.species[0].abilities[0].name, "特性1", "move array must never replace abilities");
   assert.deepEqual(result.species[0].eggMoves.map(row => row.name), ["招式10", "招式20", "招式30", "招式40"]);
   assert.equal(fetched.some(url => url.endsWith("must-not-run.js")), false);
-  assert.equal(window.__ROGUESAVE_GAME_EXPORTS_V1__.adapterVersion, "1.0.0");
+  assert.equal(window.__ROGUESAVE_GAME_EXPORTS_V1__.adapterVersion, EDITOR_VERSION);
 });
 
 test("collection never imports a BattleScene chunk before that scene is instantiated", async () => {
@@ -1079,7 +1080,7 @@ test("successful account egg saves return the version and authoritative JSON req
   assert.equal(result.ok, true, result.message);
   assert.equal(result.code, "VERIFIED");
   assert.equal(result.status, "verified");
-  assert.equal(result.adapterVersion, "1.0.0");
+  assert.equal(result.adapterVersion, EDITOR_VERSION);
   assert.deepEqual(JSON.parse(result.afterSystemJson), result.afterSystem);
   assert.equal(result.afterSystem.eggs.length, 2);
   assert.equal(fixture.saves(), 1);
@@ -1290,6 +1291,42 @@ test("a fresh page discovers the live scene from the current shared module", asy
   assert.equal(result.ok, true, result.message);
   assert.equal(result.model.run.waveIndex, 188);
   assert.equal(globalThis.window[SCENE_CACHE_KEY], fixture.scene);
+});
+
+test("1.12.3.3 reports an idle game, then discovers a read-only battle through its static rates import", async () => {
+  const fixture = makeScene({ gameVersion: "1.12.3.3" });
+  const { scene } = fixture;
+  const battle = scene.currentBattle;
+  scene.currentBattle = null;
+  globalThis.__ROGUESAVE_AUTODISCOVERY_SCENE__ = scene;
+  globalThis.window = {};
+  globalThis.location = new URL("./fixtures/assets/game.html", import.meta.url);
+  const entry = new URL("index-test.js", location);
+  const chunk = new URL("battle-scene-test.js", location);
+  globalThis.document = { querySelectorAll: () => [{ src: entry.href }] };
+  globalThis.fetch = async url => {
+    if (url === entry.href) return new Response('const {BattleScene:b}=await import("./battle-scene-test.js")');
+    assert.equal(url, chunk.href);
+    return new Response('import("./rates-unrelated.js");import{s as O}from"./rates-fixture.js";');
+  };
+  const idle = await pokeroguePageCommand({ command: "inspect" });
+  assert.equal(idle.code, "NO_ACTIVE_RUN");
+  assert.match(idle.message, /1\.12\.3\.3.*暂不支持修改/);
+  assert.equal(window[SCENE_CACHE_KEY], undefined);
+  assert.equal((await pokeroguePageCommand({ command: "export-native" })).code, "NO_ACTIVE_RUN");
+  assert.equal(fixture.getNativeExportCalls(), 0);
+
+  scene.currentBattle = battle;
+  const result = await pokeroguePageCommand({ command: "inspect" });
+  assert.equal(result.model.readOnly, true);
+  assert.match(result.model.readOnlyReason, /1\.12\.3\.3/);
+  assert.equal(result.model.capabilities.nativeBackup, true);
+  const write = await pokeroguePageCommand({ command: "commit", payload: {
+    txId: "readonly-commit", operations: [{ type: "setMoney", value: 20000 }],
+    expectedHash: result.model.hash, expectedBackendHash: result.model.backendHash,
+  } });
+  assert.equal(write.code, "READ_ONLY");
+  assert.equal(fixture.getSaveCalls(), 0);
 });
 
 test("inspect dynamically accepts wave 1, 188, and 1000", async () => {
