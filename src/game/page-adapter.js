@@ -3,8 +3,8 @@
  * it in PokéRogue's MAIN world, where the live game objects exist.
  */
 export async function pokeroguePageCommand(request) {
-  const ADAPTER_VERSION = "1.0.1";
-  const SUPPORTED_VERSIONS = ["1.12.0.10", "1.12.0.11"];
+  const ADAPTER_VERSION = "1.1.0";
+  const SUPPORTED_VERSIONS = ["1.12.0.10", "1.12.0.11", "1.12.3.3"];
   const SCENE_CACHE_KEY = "__ROGUESAVE_SCENE_V1__";
   const PAGE_INSTANCE_KEY = "__ROGUESAVE_PAGE_INSTANCE_V1__";
   const COMMIT_LOCK_KEY = "__ROGUESAVE_COMMIT_LOCK_V1__";
@@ -479,14 +479,31 @@ export async function pokeroguePageCommand(request) {
     return { before, after, diffs };
   }
 
-  function applyAccountSnapshot(scene, snapshot) {
+  function applyAccountSnapshot(scene, snapshot, operations) {
     const gameData = scene.gameData;
-    for (const [id, saved] of Object.entries(snapshot.dexData || {})) {
-      if (!gameData.dexData[id]) throw new Error("账号图鉴结构已变化");
-      Object.assign(gameData.dexData[id], toPlain(saved), { seenAttr: BigInt(saved.seenAttr), caughtAttr: BigInt(saved.caughtAttr) });
+    function restoreFields(target, saved, keys) {
+      for (const key of keys) {
+        if (!Object.hasOwn(saved, key)) delete target[key];
+        else if (target[key] !== saved[key]) target[key] = saved[key];
+      }
     }
-    for (const [id, saved] of Object.entries(snapshot.starterData || {})) Object.assign(gameData.starterData[id], toPlain(saved));
-    Object.assign(gameData.voucherCounts, snapshot.voucherCounts);
+    // Keep the game's IVs, per-starter pity arrays and other nested data in
+    // place, including when restoring an unsuccessful account write.
+    for (const operation of operations) {
+      if (operation.type === "setVoucher") {
+        gameData.voucherCounts[operation.key] = snapshot.voucherCounts[operation.key];
+        continue;
+      }
+      const id = operation.speciesId;
+      const dex = gameData.dexData[id];
+      const starter = gameData.starterData[id];
+      if (!dex || !starter) throw new Error("账号图鉴结构已变化");
+      const saved = snapshot.dexData[id];
+      dex.seenAttr = BigInt(saved.seenAttr);
+      dex.caughtAttr = BigInt(saved.caughtAttr);
+      restoreFields(dex, saved, ["seenCount", "caughtCount", "natureAttr"]);
+      restoreFields(starter, snapshot.starterData[id], ["abilityAttr", "eggMoves"]);
+    }
   }
 
   function captureSystemCache() {
@@ -561,21 +578,23 @@ export async function pokeroguePageCommand(request) {
     const releaseInput = lockGameInput(scene);
     let attemptedSave = false;
     try {
-      applyAccountSnapshot(scene, plan.after);
+      applyAccountSnapshot(scene, plan.after, payload.operations);
       if (accountSnapshotString(systemSnapshot(scene)) !== accountSnapshotString(plan.after)) throw new Error("账号实际修改与预览不一致");
       attemptedSave = true;
       const saved = await scene.gameData.saveSystem();
       if (saved !== true) throw new Error("游戏未确认账号保存成功");
       const afterSystem = systemSnapshot(scene);
       if (!accountRuntimeMatches(scene, originalRuntime) || !transactionGuardMatches(scene, guard) || accountSnapshotString(afterSystem) !== accountSnapshotString(plan.after)) throw new Error("保存期间游戏或账号状态发生变化");
+      const message = payload.operations.every(operation => operation.type === "setVoucher")
+        ? "抽奖券数量已保存" : "账号修改已保存，下次开局时可选择新解锁的伙伴和配置";
       return { ok: true, code: "VERIFIED", status: "verified", adapterVersion: ADAPTER_VERSION,
-        message: "账号修改已保存；永久解锁可在下一次初始选择时使用", afterSystem, afterSystemJson: JSON.stringify(afterSystem) };
+        message, afterSystem, afterSystemJson: JSON.stringify(afterSystem) };
     } catch (error) {
       try {
         if (!canRestoreAccount(scene, originalRuntime, guard, attemptedSave ? plan.after : null)) {
           throw new Error("账号或游戏状态已变化，不能覆盖新状态");
         }
-        applyAccountSnapshot(scene, plan.before); restoreSystemCache(cache);
+        applyAccountSnapshot(scene, plan.before, payload.operations); restoreSystemCache(cache);
       }
       catch { return errorResult("UNCERTAIN", "账号保存与恢复未能确认，请导出备份并重新载入游戏", { status: "uncertain" }); }
       return errorResult(attemptedSave ? "UNCERTAIN" : "ACCOUNT_FAILED", attemptedSave

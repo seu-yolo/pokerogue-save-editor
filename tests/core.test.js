@@ -11,9 +11,15 @@ import {
   buildLegendaryEggRequest,
   buildOperations,
   isClientRequestId,
+  isSupportedGameVersion,
   pruneBackups,
   selectSafetyLockAudit,
 } from "../src/shared/core.js";
+
+test("only verified game builds are supported, including the 1.12.3.3 hotfix", () => {
+  for (const version of ["1.12.0.10", "1.12.0.11", "v1.12.3.3"]) assert.ok(isSupportedGameVersion(version));
+  for (const version of ["1.12.3.2", "1.12.3.4", "1.12.3.3-beta", ""]) assert.ok(!isSupportedGameVersion(version));
+});
 
 test("account comparison ignores only automatic clocks and key order, without changing snapshots", () => {
   const before = { trainerId: 1, timestamp: 10, gameStats: { playTime: 100, eggsPulled: 2 }, eggs: [1, 2] };

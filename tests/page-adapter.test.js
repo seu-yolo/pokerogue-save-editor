@@ -584,8 +584,8 @@ test("new held items that affect maximum HP save and can be undone", async () =>
   assert.deepEqual(fixture.party.map(p => p.toSave()), original);
 });
 
-function accountFixture({ save = "success" } = {}) {
-  const fixture = makeScene();
+function accountFixture({ save = "success", gameVersion = "1.12.0.10" } = {}) {
+  const fixture = makeScene({ gameVersion });
   bindScene(fixture.scene);
   const cache = new Map([["data_demo", "original-encrypted-cache"], ["unrelated", "keep"]]);
   globalThis.localStorage = {
@@ -607,7 +607,8 @@ function accountFixture({ save = "success" } = {}) {
     getSystemSaveData() {
       return { trainerId: this.trainerId, secretId: this.secretId, dexData: this.dexData, starterData: this.starterData,
         voucherCounts: this.voucherCounts, eggs: this.eggs, eggPity: this.eggPity, unlockPity: this.unlockPity,
-        gameStats: this.gameStats, unlocks: { 1: true }, timestamp: 123456789, gameVersion: "1.12.0.10" };
+        gameStats: this.gameStats, unlocks: { 1: true }, timestamp: 123456789, gameVersion,
+        appliedMigrators: this.appliedMigrators };
     },
   });
   let saves = 0;
@@ -623,7 +624,7 @@ function accountFixture({ save = "success" } = {}) {
     forms: [{ formName: "基础" }, { formName: "不可选", isStarterSelectable: false }],
     getFullUnlocksData: () => id === 1 ? 1n | 2n | 4n | 16n | 32n | 64n | 128n | 256n : 1n | 2n | 4n | 16n | 128n,
   });
-  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: "1.12.0.10", adapterVersion: EDITOR_VERSION,
+  window.__ROGUESAVE_GAME_EXPORTS_V1__ = { version: gameVersion, adapterVersion: EDITOR_VERSION,
     registry: { getSpecies: species, getAllStarters: () => [1, 2] },
     eggMoves: { 1: [10, 20, 30, 40], 2: [10, 20, 30, 40] },
     moves: Object.fromEntries([10, 20, 30, 40].map(id => [id, { id, power: 100, name: `招式${id}` }])),
@@ -638,6 +639,55 @@ async function accountCommit(operations, txId = "account-test-0001") {
   const result = await pokeroguePageCommand({ command: "account-commit", payload: { txId, operations, expectedSystem: preview.expectedSystem } });
   return { preview, result };
 }
+
+test("1.12.3.3 account edits and rollback leave starter pity, IVs and migrations untouched", async () => {
+  for (const save of ["success", "false"]) {
+    const fixture = accountFixture({ gameVersion: "1.12.3.3", save });
+    const data = fixture.scene.gameData;
+    const pity = [2, 9];
+    const otherPity = [0, 4];
+    data.starterData[1].pity = pity;
+    data.starterData[2].pity = otherPity;
+    delete data.starterData[1].eggMoves;
+    const ivs = data.dexData[1].ivs;
+    data.appliedMigrators = { "1.12.2.0-addPityTracker": 1 };
+    const before = fixture.snapshot();
+    const { result } = await accountCommit([
+      { type: "setVoucher", key: "0", value: 37 },
+      { type: "unlockStarter", speciesId: 1, shiny: "2", natures: [15], abilities: [2], eggMoves: [0] },
+    ]);
+    assert.equal(result.code, save === "success" ? "VERIFIED" : "UNCERTAIN", result.message);
+    assert.equal(data.starterData[1].pity, pity);
+    assert.equal(data.starterData[2].pity, otherPity);
+    assert.equal(data.dexData[1].ivs, ivs);
+    if (save === "false") {
+      assert.deepEqual(fixture.snapshot(), before);
+      assert.equal(Object.hasOwn(data.starterData[1], "eggMoves"), false);
+      continue;
+    }
+    const expected = structuredClone(before);
+    Object.assign(expected.dexData[1], { seenAttr: "198", caughtAttr: "198", seenCount: 1, caughtCount: 1, natureAttr: 65536 });
+    Object.assign(expected.starterData[1], { eggMoves: 1, abilityAttr: 4 });
+    expected.voucherCounts[0] = 37;
+    assert.deepEqual(fixture.snapshot(), expected);
+  }
+});
+
+test("1.12.3.3 rejects a voucher commit if starter pity changed after preview", async () => {
+  const fixture = accountFixture({ gameVersion: "1.12.3.3" });
+  const starter = fixture.scene.gameData.starterData[1];
+  starter.pity = [2, 9];
+  const operations = [{ type: "setVoucher", key: "0", value: 37 }];
+  const preview = await pokeroguePageCommand({ command: "account-preview", payload: { operations } });
+  starter.pity[1] += 1;
+  const result = await pokeroguePageCommand({ command: "account-commit", payload: {
+    txId: "pity-change-001", operations, expectedSystemJson: preview.expectedSystemJson,
+  } });
+  assert.equal(result.code, "STALE");
+  assert.equal(fixture.saves(), 0);
+  assert.deepEqual(starter.pity, [2, 10]);
+  assert.equal(fixture.scene.gameData.voucherCounts[0], 2);
+});
 
 test("account JSON transport preserves nullable starter metadata and rejects real conflicts", async () => {
   const fixture = accountFixture();
@@ -1293,7 +1343,7 @@ test("a fresh page discovers the live scene from the current shared module", asy
   assert.equal(globalThis.window[SCENE_CACHE_KEY], fixture.scene);
 });
 
-test("1.12.3.3 reports an idle game, then discovers a read-only battle through its static rates import", async () => {
+test("1.12.3.3 reports an idle game and discovers a writable battle through its static rates import", async () => {
   const fixture = makeScene({ gameVersion: "1.12.3.3" });
   const { scene } = fixture;
   const battle = scene.currentBattle;
@@ -1311,15 +1361,26 @@ test("1.12.3.3 reports an idle game, then discovers a read-only battle through i
   };
   const idle = await pokeroguePageCommand({ command: "inspect" });
   assert.equal(idle.code, "NO_ACTIVE_RUN");
-  assert.match(idle.message, /1\.12\.3\.3.*暂不支持修改/);
+  assert.match(idle.message, /1\.12\.3\.3.*进入对局/);
   assert.equal(window[SCENE_CACHE_KEY], undefined);
   assert.equal((await pokeroguePageCommand({ command: "export-native" })).code, "NO_ACTIVE_RUN");
   assert.equal(fixture.getNativeExportCalls(), 0);
 
   scene.currentBattle = battle;
   const result = await pokeroguePageCommand({ command: "inspect" });
+  assert.equal(result.model.readOnly, false, result.model.readOnlyReason);
+  assert.equal(result.model.capabilities.nativeBackup, true);
+  const { result: write } = await commitFixture(fixture, () => [{ type: "setMoney", value: 20000 }], "current-game-commit");
+  assert.equal(write.code, "VERIFIED", write.message);
+  assert.equal(scene.money, 20000);
+});
+
+test("unverified 1.12.3.4 remains read-only even with the same battle API", async () => {
+  const fixture = makeScene({ gameVersion: "1.12.3.4" });
+  bindScene(fixture.scene);
+  const result = await pokeroguePageCommand({ command: "inspect" });
   assert.equal(result.model.readOnly, true);
-  assert.match(result.model.readOnlyReason, /1\.12\.3\.3/);
+  assert.match(result.model.readOnlyReason, /1\.12\.3\.4/);
   assert.equal(result.model.capabilities.nativeBackup, true);
   const write = await pokeroguePageCommand({ command: "commit", payload: {
     txId: "readonly-commit", operations: [{ type: "setMoney", value: 20000 }],
@@ -1342,7 +1403,7 @@ test("inspect dynamically accepts wave 1, 188, and 1000", async () => {
   }
 });
 
-test("current game version 1.12.0.11 is writable", async () => {
+test("earlier game version 1.12.0.11 remains writable", async () => {
   const fixture = makeScene({ gameVersion: "1.12.0.11" });
   bindScene(fixture.scene);
   const result = await pokeroguePageCommand({ command: "inspect" });
