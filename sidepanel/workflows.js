@@ -176,7 +176,7 @@ export function createWorkflows(api) {
     try {
       if (state.safetyLock || !state.model || state.model.readOnly) throw new Error("当前不可写入，请先刷新确认游戏状态");
       setBusy(true, "正在生成预览…");
-      const response = await send({ type: "ACCOUNT_PREVIEW", operations });
+      const response = await send({ type: "ACCOUNT_PREVIEW", accountIdentity: state.model.run.accountIdentity, operations });
       if (!response.ok) throw responseError(response, "账号预览失败");
       if (!response.diffs.length) { toast("这些内容你已经拥有！", "warning"); return; }
       ui.preview = response;
@@ -199,7 +199,7 @@ export function createWorkflows(api) {
       setBusy(true, "正在备份并保存账号修改…");
       let response;
       try { response = await send({ type: "ACCOUNT_COMMIT", clientRequestId, operations: preview.operations,
-        expectedSystem: preview.expectedSystem, expectedSystemJson: preview.expectedSystemJson }); }
+        accountIdentity: state.model.run.accountIdentity, expectedSystem: preview.expectedSystem, expectedSystemJson: preview.expectedSystemJson }); }
       catch (error) { engageSafetyLock({ action: "commit", clientRequestId, message: `账号保存通信中断：${error.message}` }); closePreview(); await loadBackups().catch(() => {}); return; }
       closePreview();
       if (isUncertainResponse(response)) { engageSafetyLock({ action: "commit", response, clientRequestId }); await loadBackups(); return; }

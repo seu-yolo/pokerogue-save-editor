@@ -150,7 +150,7 @@ function mockAccountFlow({ commitResult = null, commitThrows = false } = {}) {
     }
     throw new Error(`unexpected ${request.command}`);
   };
-  return { system, commits: () => commits, request: () => ({ type: "ACCOUNT_COMMIT", clientRequestId: nextClientRequestId(),
+  return { system, commits: () => commits, request: () => ({ type: "ACCOUNT_COMMIT", accountIdentity: "101:202", clientRequestId: nextClientRequestId(),
     expectedSystem: system, operations: [{ type: "setVoucher", key: "0", value: 300 }] }) };
 }
 
@@ -178,7 +178,7 @@ test("account JSON transport retains nullable fields across page IPC without exp
     return { ok: true, code: "VERIFIED", status: "verified", adapterVersion: EDITOR_VERSION, afterSystem: {},
       afterSystemJson: JSON.stringify({ ...fixture.system, voucherCounts: { 0: 300 } }), message: "saved" };
   };
-  const result = await send({ type: "ACCOUNT_COMMIT", clientRequestId: nextClientRequestId(), operations,
+  const result = await send({ type: "ACCOUNT_COMMIT", accountIdentity: "101:202", clientRequestId: nextClientRequestId(), operations,
     expectedSystem: {}, expectedSystemJson: beforeJson });
   assert.equal(result.code, "VERIFIED");
   assert.equal(Object.hasOwn(result, "afterSystem"), false);
@@ -205,6 +205,54 @@ test("stale account preview is rejected before creating a backup or saving", asy
   const result = await send(request);
   assert.equal(result.code, "STALE"); assert.equal(fixture.commits(), 0);
   assert.equal(storageData[BACKUP_KEY]?.length || 0, 0);
+});
+
+test("account preview requires the panel's account and does not expose another account's snapshot", async () => {
+  resetMocks();
+  const { system, request } = mockAccountFlow();
+  const preview = { type: "ACCOUNT_PREVIEW", operations: request().operations };
+  const current = await send({ ...preview, accountIdentity: "101:202" });
+  assert.equal(current.ok, true);
+  assert.deepEqual(current.expectedSystem, system);
+  for (const accountIdentity of [undefined, "101:303"]) {
+    const result = await send({ ...preview, accountIdentity });
+    assert.equal(result.code, "STALE");
+    assert.match(result.message, /刷新/);
+    assert.equal(Object.hasOwn(result, "expectedSystem"), false);
+    assert.equal(Object.hasOwn(result, "expectedSystemJson"), false);
+  }
+});
+
+test("changing accounts with an old panel blocks voucher saves and one-click eggs before backup", async () => {
+  resetMocks();
+  const fixture = mockAccountFlow();
+  for (const accountIdentity of [undefined, "404:202"]) {
+    const voucher = await send({ ...fixture.request(), accountIdentity });
+    const egg = await send({ type: "ADD_LEGENDARY_EGGS", accountIdentity, source: "shiny", count: 1,
+      clientRequestId: nextClientRequestId() });
+    assert.equal(voucher.code, "STALE");
+    assert.equal(egg.code, "STALE");
+    assert.match(egg.message, /刷新/);
+  }
+  assert.equal(fixture.commits(), 0);
+  assert.equal(storageData[BACKUP_KEY], undefined);
+});
+
+test("account change between inspection and preview is caught using the authoritative JSON", async () => {
+  resetMocks();
+  const commands = [];
+  pageHandler = async request => {
+    commands.push(request.command);
+    if (request.command === "inspect") return inspection();
+    return { ok: true, diffs: [{ label: "随机传说蛋" }],
+      expectedSystem: { trainerId: 101, secretId: 202 },
+      expectedSystemJson: JSON.stringify({ trainerId: 101, secretId: 303 }) };
+  };
+  const result = await send({ type: "ADD_LEGENDARY_EGGS", accountIdentity: "101:202", source: "move",
+    count: 1, clientRequestId: nextClientRequestId() });
+  assert.equal(result.code, "STALE");
+  assert.deepEqual(commands, ["inspect", "account-preview"]);
+  assert.equal(storageData[BACKUP_KEY], undefined);
 });
 
 test("account background accepts elapsed play time and reordered keys, backing up the fresh timer", async () => {
@@ -276,7 +324,7 @@ test("account legendary egg requests are validated and forwarded without species
   resetMocks();
   pageHandler = async request => {
     if (request.command === "inspect") return inspection();
-    if (request.command === "account-preview") return { ok: true, expectedSystem: { eggs: [] }, diffs: [{ label: "随机传说蛋" }] };
+    if (request.command === "account-preview") return { ok: true, expectedSystem: { trainerId: 101, secretId: 202, eggs: [] }, diffs: [{ label: "随机传说蛋" }] };
     assert.equal(request.command, "account-commit");
     assert.equal(request.payload.operations[0].source, "shiny");
     assert.equal(request.payload.operations[0].count, 2);
@@ -293,13 +341,14 @@ test("account legendary egg requests are validated and forwarded without species
   };
   const result = await send({
     type: "ADD_LEGENDARY_EGGS",
+    accountIdentity: "101:202",
     clientRequestId: nextClientRequestId(),
     source: "shiny",
     count: 2,
   });
   assert.equal(result.ok, true);
   assert.equal(storageData[BACKUP_KEY][0].kind, "account");
-  assert.deepEqual(storageData[BACKUP_KEY][0].beforeSystem, { eggs: [] });
+  assert.deepEqual(storageData[BACKUP_KEY][0].beforeSystem, { trainerId: 101, secretId: 202, eggs: [] });
   assert.equal(Object.hasOwn(result, "afterSystem"), false);
   assert.doesNotMatch(JSON.stringify(result), /species/);
 

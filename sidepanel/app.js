@@ -1036,7 +1036,7 @@ async function addLegendaryEggs() {
     let response;
     try {
       response = await send({ type: "ADD_LEGENDARY_EGGS", clientRequestId,
-        source: request.source, count: request.count });
+        accountIdentity: state.model.run.accountIdentity, source: request.source, count: request.count });
     } catch (error) {
       engageSafetyLock({ action: "commit", clientRequestId, message: `添加蛋的保存通信中断：${error.message}` });
       await loadBackups().catch(() => {});
