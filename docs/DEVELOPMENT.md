@@ -49,15 +49,21 @@
 
 ## 扩展版本与入口维护
 
-当前扩展版本 `1.0.0`。界面与仓库首页统一为训练家手册风格，支持范围仍为游戏 `1.12.0.10` 和 `1.12.0.11`。调整发布版本时，同步：
+当前扩展版本 `1.0.1`。游戏 `1.12.0.10` 和 `1.12.0.11` 支持修改，`1.12.3.3` 只读。发布时同步以下位置。
 
 - `manifest.json` 的 `version`；
 - `package.json` 的 `version`；
 - `src/shared/core.js` 的 `EDITOR_VERSION`；
 - `src/game/page-adapter.js` 函数内的 `ADAPTER_VERSION`；
-- `THIRD_PARTY_NOTICES.md` 和 README 中的版本及 ZIP 名称。
+- `THIRD_PARTY_NOTICES.md`、`sidepanel/assets/CREDITS.txt` 和 README 中的版本及 ZIP 名称。
 
 移动入口时同步清单、ES module 导入、测试导入和文档。`check.mjs` 与静态源码测试递归发现各自目录下的 JS/MJS 文件，后续新增模块不用维护手写文件清单；`src/`、`sidepanel/` 以外的新运行时目录仍需同步检查与打包范围。
+
+## 1.0.1 维护验证
+
+27 个 JavaScript 文件语法检查和 181 项自动化测试通过。回归测试覆盖撤销快照的空值传输、损坏快照拒绝、新版场景识别和等待对局时的锁定状态。Chrome 实测单独记录在[离线测试](OFFLINE_TESTING.md#chrome-实测与后续维护)。
+
+复测完整通信时，从干净的源码副本分别打包，加载临时目录中的扩展，并用独立浏览器配置操作真实侧栏。直接调用页面适配器无法复现 Chrome 向 `executeScript` 传参时丢失对象空值字段的问题。避免对正在使用的扩展目录直接执行打包命令。
 
 ## 1.0.0 首发验证
 

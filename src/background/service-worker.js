@@ -1125,7 +1125,9 @@ async function handleUndo(message) {
         expectedBackendHash: hashes.backendHash,
         expectedBeforeFullHash: target.beforeFullHash,
         operations: target.operations,
-        beforeSession: target.before,
+        // executeScript drops null-valued object properties from its arguments.
+        // Keep the exact snapshot used for the existing full-session hash.
+        beforeSessionJson: JSON.stringify(target.before),
       },
     });
     const result = normalizePageWriteResult(pageResult, "撤销", inspection.model.run);

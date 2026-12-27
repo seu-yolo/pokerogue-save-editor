@@ -3,7 +3,7 @@
  * it in PokéRogue's MAIN world, where the live game objects exist.
  */
 export async function pokeroguePageCommand(request) {
-  const ADAPTER_VERSION = "1.0.0";
+  const ADAPTER_VERSION = "1.0.1";
   const SUPPORTED_VERSIONS = ["1.12.0.10", "1.12.0.11"];
   const SCENE_CACHE_KEY = "__ROGUESAVE_SCENE_V1__";
   const PAGE_INSTANCE_KEY = "__ROGUESAVE_PAGE_INSTANCE_V1__";
@@ -128,18 +128,19 @@ export async function pokeroguePageCommand(request) {
     return value;
   }
 
-  function isScene(value) {
-    const structurallyValid = Boolean(
+  function hasGameApi(value) {
+    return Boolean(
       value
       && typeof value === "object"
       && value.gameData
       && typeof value.gameData.getSessionSaveData === "function"
       && typeof value.gameData.getSession === "function"
-      && typeof value.getPlayerParty === "function"
-      && value.currentBattle
-      && Number.isInteger(Number(value.sessionSlotId)),
+      && typeof value.getPlayerParty === "function",
     );
-    if (!structurallyValid) return false;
+  }
+
+  function isScene(value) {
+    if (!hasGameApi(value) || !value.currentBattle || !Number.isInteger(Number(value.sessionSlotId))) return false;
     try {
       if (typeof value.sys?.isActive === "function" && !value.sys.isActive()) return false;
       if (value.sys?.settings?.status != null && Number(value.sys.settings.status) >= 7) return false;
@@ -161,6 +162,18 @@ export async function pokeroguePageCommand(request) {
       window[SCENE_CACHE_KEY] = scene;
     }
     return scene;
+  }
+
+  let idleVersion = "";
+
+  function sceneFromModule(module) {
+    for (const value of Object.values(module)) {
+      if (isScene(value)) return cacheScene(value);
+      // A login or title screen can report its version, but cannot be used
+      // for inspection, export or writes until there is an active battle.
+      if (hasGameApi(value) && !value.currentBattle) idleVersion = getVersion(value);
+    }
+    return null;
   }
 
   async function resolveScene() {
@@ -219,12 +232,8 @@ export async function pokeroguePageCommand(request) {
         continue;
       }
       try {
-        const sceneModule = await import(parsed.href);
-        for (const value of Object.values(sceneModule)) {
-          if (isScene(value)) {
-            return cacheScene(value);
-          }
-        }
+        const scene = sceneFromModule(await import(parsed.href));
+        if (scene || idleVersion) return scene;
       } catch {
         // Continue to the battle-module compatibility fallback below.
       }
@@ -241,21 +250,17 @@ export async function pokeroguePageCommand(request) {
       throw new Error(`读取战斗模块失败（HTTP ${battleResponse.status}）`);
     }
     const battleSource = await battleResponse.text();
-    const sharedMatch = battleSource.match(/from["']\.\/(loading-scene-[A-Za-z0-9_-]+\.js)["']/);
-    if (!sharedMatch) {
-      throw new Error("当前游戏包结构已变化：找不到共享模块");
+    // The 1.12.3.3 battle chunk statically imports globalScene from rates.
+    // Only follow these same-directory imports, never dynamic chunks.
+    const rates = battleSource.match(/(?:^|;)\s*import\s*\{[^}]*\}\s*from\s*["']\.\/(rates-[\w-]+\.js)["']/);
+    const legacy = battleSource.match(/from["']\.\/(loading-scene-[\w-]+\.js)["']/);
+    for (const match of [rates, legacy]) {
+      if (!match) continue;
+      const sharedUrl = new URL(`./${match[1]}`, battleUrl);
+      const scene = sceneFromModule(await import(sharedUrl.href));
+      if (scene || idleVersion) return scene;
     }
-
-    // Compatibility fallback for builds that re-export the scene through the
-    // battle chunk's shared module.
-    const sharedUrl = new URL(`./${sharedMatch[1]}`, battleUrl);
-    const sharedModule = await import(sharedUrl.href);
-    for (const value of Object.values(sharedModule)) {
-      if (isScene(value)) {
-        return cacheScene(value);
-      }
-    }
-    throw new Error("共享模块中没有发现活动存档场景");
+    throw new Error("没有识别到对局。进入战斗后点「刷新」，若仍无法连接，游戏可能已更新。");
   }
 
   function toPlain(value) {
@@ -3158,7 +3163,15 @@ export async function pokeroguePageCommand(request) {
         || inspection.model.backendHash !== String(payload.expectedBackendHash || "")) {
         return errorResult("STALE", "游戏或持久化存档已在修改后继续变化，为防止覆盖进度，已禁止撤销");
       }
-      beforeSession = toPlain(payload.beforeSession);
+      if (Object.hasOwn(payload, "beforeSessionJson")) {
+        try {
+          beforeSession = JSON.parse(payload.beforeSessionJson);
+        } catch {
+          return errorResult("BACKUP_CORRUPT", "事务备份无法解析，已禁止撤销");
+        }
+      } else {
+        beforeSession = toPlain(payload.beforeSession);
+      }
       targetOperations = toPlain(payload.targetOperations ?? payload.operations);
       validateOperationSet(targetOperations);
       if (!beforeSession || normalizeVersion(beforeSession.gameVersion) !== getVersion(scene)) {
@@ -3490,6 +3503,12 @@ export async function pokeroguePageCommand(request) {
       return errorResult("INVALID_REQUEST", "请求格式无效");
     }
     const scene = await resolveScene();
+    if (!scene) {
+      const message = SUPPORTED_VERSIONS.includes(idleVersion)
+        ? `已识别游戏 ${idleVersion}。进入对局，等到可以选择招式时点「刷新」。`
+        : `游戏 ${idleVersion} 尚未验证，暂不支持修改。进入对局后点「刷新」查看可用的备份选项。`;
+      return errorResult("NO_ACTIVE_RUN", message);
+    }
     switch (request.command) {
       case "collection-catalog":
         return await collectionCatalog(scene);
