@@ -480,9 +480,10 @@ test("incomplete or mixed page write results are normalized to uncertain", async
   }
 });
 
-test("undo forwards the original operation list and full backup hash", async () => {
+test("undo preserves nullable snapshot fields, operations and full hash across Chrome script arguments", async () => {
   resetMocks();
   const targetOperations = [{ type: "setMoney", value: 300000 }];
+  const before = { ...inspection().backup.session, trainer: null, arena: { weather: null } };
   storageData[BACKUP_KEY] = [{
     schemaVersion: 1,
     txId: "verified-target",
@@ -498,7 +499,7 @@ test("undo forwards the original operation list and full backup hash", async () 
     beforeEditableHash: HASH_B,
     beforeBackendHash: HASH_B,
     afterBackendHash: HASH_C,
-    before: inspection().backup.session,
+    before,
     operations: targetOperations,
     status: "verified",
   }];
@@ -506,7 +507,8 @@ test("undo forwards the original operation list and full backup hash", async () 
   pageHandler = async request => {
     if (request.command === "inspect") return inspection({ runtimeHash: HASH_D, backendHash: HASH_C });
     if (request.command === "undo") {
-      undoPayload = request.payload;
+      // Chrome drops null-valued object properties from executeScript args.
+      undoPayload = JSON.parse(JSON.stringify(request.payload, (_key, value) => value === null ? undefined : value));
       return {
         ok: true,
         code: "VERIFIED",
@@ -529,6 +531,7 @@ test("undo forwards the original operation list and full backup hash", async () 
     expectedBackendHash: HASH_C,
   });
   assert.equal(result.ok, true);
+  assert.deepEqual(JSON.parse(undoPayload.beforeSessionJson), before);
   assert.deepEqual(undoPayload.operations, targetOperations);
   assert.equal(undoPayload.expectedBeforeFullHash, HASH_A);
   assert.equal(storageData[BACKUP_KEY].find(record => record.txId === "verified-target").status, "rolled-back");

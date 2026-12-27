@@ -3158,7 +3158,15 @@ export async function pokeroguePageCommand(request) {
         || inspection.model.backendHash !== String(payload.expectedBackendHash || "")) {
         return errorResult("STALE", "游戏或持久化存档已在修改后继续变化，为防止覆盖进度，已禁止撤销");
       }
-      beforeSession = toPlain(payload.beforeSession);
+      if (Object.hasOwn(payload, "beforeSessionJson")) {
+        try {
+          beforeSession = JSON.parse(payload.beforeSessionJson);
+        } catch {
+          return errorResult("BACKUP_CORRUPT", "事务备份无法解析，已禁止撤销");
+        }
+      } else {
+        beforeSession = toPlain(payload.beforeSession);
+      }
       targetOperations = toPlain(payload.targetOperations ?? payload.operations);
       validateOperationSet(targetOperations);
       if (!beforeSession || normalizeVersion(beforeSession.gameVersion) !== getVersion(scene)) {

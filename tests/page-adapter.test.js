@@ -2364,6 +2364,47 @@ test("verified changes can be undone only from the exact after state", async () 
   );
 });
 
+test("undo reads the intact JSON snapshot when Chrome omits null fields", async () => {
+  const fixture = makeScene();
+  bindScene(fixture.scene);
+  const { before, result, operations } = await commitFixture(fixture,
+    () => [{ type: "setMoney", value: 300000 }], "nullable-commit");
+  assert.equal(result.ok, true, result.message);
+  const session = before.backup.session;
+  assert.equal(session.trainer, null);
+  assert.equal(session.arena.weather, null);
+  assert.equal(session.party[1].status, null);
+  const undo = await pokeroguePageCommand({ command: "undo", payload: {
+    txId: "nullable-undo", expectedHash: result.afterHash, expectedBackendHash: result.afterBackendHash,
+    expectedBeforeFullHash: before.backup.fullHash, beforeSessionJson: JSON.stringify(session), operations,
+  } });
+  assert.equal(undo.code, "VERIFIED", undo.message);
+  assert.equal(fixture.scene.money, session.money);
+  assert.deepEqual(fixture.getPersisted(), session);
+});
+
+test("undo rejects malformed or changed JSON without falling back to a valid object or saving", async () => {
+  const fixture = makeScene();
+  bindScene(fixture.scene);
+  const { before, result, operations } = await commitFixture(fixture,
+    () => [{ type: "setMoney", value: 300000 }], "corrupt-commit");
+  assert.equal(result.ok, true, result.message);
+  const session = before.backup.session;
+  const missingNull = clone(session);
+  delete missingNull.arena.weather;
+  for (const [index, beforeSessionJson] of ["{", JSON.stringify(missingNull)].entries()) {
+    const undo = await pokeroguePageCommand({ command: "undo", payload: {
+      txId: `corrupt-undo-${index}`, expectedHash: result.afterHash, expectedBackendHash: result.afterBackendHash,
+      expectedBeforeFullHash: before.backup.fullHash, beforeSession: session, beforeSessionJson, operations,
+    } });
+    assert.equal(undo.code, "BACKUP_CORRUPT", undo.message);
+    assert.equal(fixture.getSaveCalls(), 1);
+    assert.equal(fixture.scene.money, 300000);
+    assert.equal(fixture.getPersisted().money, 300000);
+    assert.equal(fixture.scene.input.enabled, true);
+  }
+});
+
 test("native export delegates to the game's session exporter", async () => {
   const fixture = makeScene();
   bindScene(fixture.scene);
