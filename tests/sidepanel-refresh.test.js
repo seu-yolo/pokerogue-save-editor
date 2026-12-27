@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { EDITOR_VERSION } from "../src/shared/core.js";
 
 const source = await readFile(new URL("../sidepanel/app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../sidepanel/index.html", import.meta.url), "utf8");
@@ -10,18 +11,21 @@ function functionSource(name) {
   assert.ok(start >= 0);
   return source.slice(start, source.indexOf("\n}", start) + 2);
 }
-function fixture({ disconnected = false, rejectAcknowledgement = false, busy = false } = {}) {
+function fixture({ disconnected = false, rejectAcknowledgement = false, busy = false, adapterVersion = EDITOR_VERSION } = {}) {
   const state = { busy, model: null, preview: {}, safetyLock: { lockId: "existing-lock" } };
   const editor = { hidden: false };
   const events = [];
   const context = vm.createContext({
-    state, $: () => editor,
+    state, EDITOR_VERSION, $: () => editor,
     setBusy: value => { state.busy = value; events.push(["busy", value]); },
-    inspect: async () => {
+    send: async ({ type }) => {
+      assert.equal(type, "INSPECT");
       events.push(["inspect"]);
-      if (disconnected) throw Object.assign(new Error("无法连接游戏"), { code: disconnected });
-      state.model = { readOnly: false }; editor.hidden = false;
+      if (disconnected) return { ok: false, adapterVersion, code: disconnected, message: "无法连接游戏" };
+      return { ok: true, adapterVersion, model: { readOnly: false, capabilities: { nativeBackup: true } } };
     },
+    responseError: result => Object.assign(new Error(result.message), { code: result.code }),
+    renderModel: model => { state.model = model; editor.hidden = false; },
     loadBackups: async () => { events.push(["backups"]); },
     resolveSafetyLockAfterRefresh: async () => {
       events.push(["acknowledge"]);
@@ -34,7 +38,7 @@ function fixture({ disconnected = false, rejectAcknowledgement = false, busy = f
     setConnection: (...args) => { events.push(["connection", ...args]); },
     presentError: () => events.push(["error"]), updateActionState: () => {}, toast: () => {},
   });
-  vm.runInContext(functionSource("refreshAll") + "\n" + functionSource("refreshPocket"), context);
+  vm.runInContext(["inspect", "refreshAll", "refreshPocket"].map(functionSource).join("\n"), context);
   return { state, editor, events, click: () => vm.runInContext("refreshPocket()", context) };
 }
 
@@ -64,6 +68,28 @@ test("waiting for a run gives guidance without an error toast or unlocking a pen
   assert.equal(f.state.safetyLock.lockId, "existing-lock");
   assert.ok(f.events.some(([event, kind]) => event === "connection" && kind === "idle"));
   assert.ok(!f.events.some(([event]) => event === "error" || event === "acknowledge"));
+});
+
+test("a cached old adapter preserves exports and pending records but cannot enable writes or acknowledge", async () => {
+  for (const adapterVersion of ["1.0.0", "1.0.1", null]) {
+    const f = fixture({ adapterVersion });
+    await f.click();
+    assert.equal(f.editor.hidden, false);
+    assert.equal(f.state.model.readOnly, true);
+    assert.match(f.state.model.readOnlyReason, /chrome:\/\/extensions\/.*重新加载/);
+    assert.equal(f.state.model.capabilities.nativeBackup, true);
+    assert.equal(f.state.safetyLock.lockId, "existing-lock");
+    assert.ok(f.events.some(([event]) => event === "backups"));
+    assert.ok(!f.events.some(([event]) => event === "acknowledge"));
+  }
+});
+
+test("a stale adapter on the title screen prompts an extension reload before starting a game", async () => {
+  const f = fixture({ adapterVersion: "1.0.1", disconnected: "NO_ACTIVE_RUN" });
+  await f.click();
+  assert.ok(f.events.some(([event, , , text]) => event === "connection" && text.includes("重新加载")));
+  assert.equal(f.editor.hidden, true);
+  assert.equal(f.state.safetyLock.lockId, "existing-lock");
 });
 
 test("failed unlock retains the connected editor and export tools without clearing the lock", async () => {

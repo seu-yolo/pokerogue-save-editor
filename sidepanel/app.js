@@ -303,14 +303,15 @@ function syncWriteAccessUi() {
 
   setEditorReadOnly(locked || state.model.readOnly);
   const run = state.model.run;
-  const context = `游戏 ${run.gameVersion || "未知"} · 存档 ${run.displaySlot} · 第 ${run.waveIndex} 波`;
+  const reason = state.model.readOnly ? ` · ${state.model.readOnlyReason || "等回到可修改的阶段，再点刷新。"}` : "";
+  const context = `游戏 ${run.gameVersion || "未知"} · 存档 ${run.displaySlot} · 第 ${run.waveIndex} 波${reason}`;
   if (locked) {
     setConnection("warning", "已暂停修改", context);
   } else {
     setConnection(
       state.model.readOnly ? "warning" : "safe",
       state.model.readOnly ? "已连接，先查看当前状态" : "对局已连接，可以补给了",
-      context + (state.model.readOnly ? ` · ${state.model.readOnlyReason || "等回到可修改的阶段，再点刷新。"}` : ""),
+      context,
     );
   }
   updateActionState();
@@ -805,8 +806,16 @@ async function loadBackups() {
 async function inspect() {
   setConnection("loading", "找找你的对局…", "正在读取当前存档，稍等一下。 ");
   const response = await send({ type: "INSPECT" });
+  // Chrome can load the new panel and manifest while still running a cached worker.
+  if ((response.ok || response.adapterVersion) && response.adapterVersion !== EDITOR_VERSION) {
+    const reason = "扩展更新未完成。请在 chrome://extensions/ 点「洛托姆口袋」的「重新加载」，再刷新游戏。请勿卸载扩展。";
+    if (!response.ok) throw new Error(reason);
+    renderModel({ ...response.model, readOnly: true, readOnlyReason: reason });
+    return false;
+  }
   if (!response.ok) throw responseError(response, "暂时无法读取对局");
   renderModel(response.model);
+  return true;
 }
 
 async function resolveSafetyLockAfterRefresh(lock) {
@@ -864,10 +873,10 @@ async function refreshAll({ quiet = false, unlockSafety = false } = {}) {
   if (!quiet) setBusy(true, "正在读取当前对局…");
   let inspected = false;
   try {
-    await inspect();
+    const adapterCurrent = await inspect();
     inspected = true;
     await loadBackups();
-    if (lockToResolve) {
+    if (lockToResolve && adapterCurrent) {
       const resolvedLockId = await resolveSafetyLockAfterRefresh(lockToResolve);
       if (!resolvedLockId || !clearSafetyLock(resolvedLockId)) {
         throw new Error("事务已核对，但本地安全锁未能删除；请再次刷新");
