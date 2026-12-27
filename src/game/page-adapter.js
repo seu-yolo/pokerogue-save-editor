@@ -2572,7 +2572,7 @@ export async function pokeroguePageCommand(request) {
         && afterHash) {
         return {
           status: "verified",
-          message: "游戏已确认同步保存，且实时会话与规范化本地缓存回读均符合预期",
+          message: "游戏已确认保存，对局和本地缓存已核对。",
           afterHash,
           afterBackendHash: expectedBackendHash,
         };
@@ -3352,7 +3352,7 @@ export async function pokeroguePageCommand(request) {
         ok: result.status === "verified",
         code: result.status === "verified" ? "VERIFIED" : result.status.toUpperCase(),
         status: result.status,
-        message: result.status === "verified" ? "已安全撤销目标修改，游戏确认同步保存且缓存/实时校验通过" : result.message,
+        message: result.status === "verified" ? "已撤销并保存，对局和本地缓存已核对。" : result.message,
         adapterVersion: ADAPTER_VERSION,
         slotId: inspection.model.run.slotId,
         waveIndex: inspection.model.run.waveIndex,

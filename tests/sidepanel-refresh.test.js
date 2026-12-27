@@ -29,6 +29,7 @@ function fixture({ disconnected = false, rejectAcknowledgement = false, busy = f
       return "existing-lock";
     },
     clearSafetyLock: id => { assert.equal(id, "existing-lock"); state.safetyLock = null; return true; },
+    workflows: { refreshCollection: async () => events.push(["reload-collection"]) },
     syncWriteAccessUi: () => { events.push(["keep-locked"]); },
     setConnection: (...args) => { events.push(["connection", ...args]); },
     presentError: () => events.push(["error"]), updateActionState: () => {}, toast: () => {},
@@ -74,13 +75,40 @@ test("failed unlock retains the connected editor and export tools without cleari
   assert.equal(f.state.safetyLock.lockId, "existing-lock");
   assert.equal(f.state.busy, false);
   assert.ok(f.events.some(([event, kind]) => event === "connection" && kind === "warning"));
+  assert.ok(!f.events.some(([event]) => event === "reload-collection"));
 });
 
 test("refresh unlocks only after acknowledgement and never runs while a save is busy", async () => {
   const f = fixture(); await f.click();
   assert.equal(f.state.safetyLock, null);
   assert.equal(f.events.filter(([event]) => event === "acknowledge").length, 1);
+  assert.deepEqual(f.events.at(-1), ["reload-collection"]);
   const busy = fixture({ busy: true }); await busy.click();
   assert.equal(busy.events.length, 0);
   assert.equal(busy.state.safetyLock.lockId, "existing-lock");
+});
+
+test("pending guidance follows the locked record and only offers its matching export", () => {
+  const nodes = {};
+  const $ = selector => nodes[selector] ??= {};
+  const state = { safetyLock: { txId: "pending-2", message: "通信中断" }, backups: [{ txId: "other" }], busy: false };
+  const start = source.indexOf("function renderPendingWrite(");
+  const render = vm.runInNewContext(source.slice(start, source.indexOf("\n}", start) + 2) + "\nrenderPendingWrite", { state, $ });
+  render();
+  assert.equal($("#pending-write").hidden, false);
+  assert.equal($("#pending-export-button").hidden, true);
+  assert.match($("#pending-reason").textContent, /通信中断.*pending-2/);
+  state.backups.push({ txId: "pending-2", kind: "account" });
+  render();
+  assert.match($("#pending-guidance").textContent, /关闭原游戏标签页.*新标签页/);
+  assert.equal($("#pending-export-button").hidden, false);
+  assert.equal($("#pending-export-button").disabled, false);
+  state.busy = true;
+  state.backups[1].kind = "commit";
+  render();
+  assert.equal($("#pending-export-button").disabled, true);
+  assert.match($("#pending-guidance").textContent, /缓存不一致/);
+  state.safetyLock = null;
+  render();
+  assert.equal($("#pending-write").hidden, true);
 });

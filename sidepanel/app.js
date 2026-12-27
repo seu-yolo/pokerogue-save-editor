@@ -136,8 +136,8 @@ function setBusy(busy, text = "处理中…") {
 function toast(message, kind = "success", duration = 4200) {
   const node = $("#toast");
   clearTimeout(state.toastTimer);
-  node.textContent = message;
-  node.className = `toast${kind === "success" ? "" : ` ${kind}`}`;
+  $("#toast-message").textContent = message;
+  node.className = `toast ${kind}`;
   node.hidden = false;
   state.toastTimer = setTimeout(() => {
     node.hidden = true;
@@ -259,15 +259,23 @@ function requireBackendHash() {
   return value;
 }
 
-function safetyLockGuidance(lock = state.safetyLock) {
-  if (!lock) return "";
-  const auditTarget = lock.txId
-    ? `请在“备份与审计记录”中找到事务 ${lock.txId} 并导出对应 JSON。`
-    : "请在“备份与审计记录”中找到最新的“结果待确认”事务并导出对应 JSON。";
-  return `${lock.message || "操作结果尚未确认"}。已禁止继续写入。${auditTarget}`
-    + "若要恢复到修改前，只能使用你在写入前已经下载的原生 .prsv；"
-    + "现在再导出的 .prsv 只是当前待确认状态，不是修改前备份。手动点击刷新并核对后才会解锁。"
-    + "若实时会话与本地缓存仍不一致，需先重新载入 PokéRogue 游戏页。";
+function renderPendingWrite() {
+  const lock = state.safetyLock;
+  const notice = $("#pending-write");
+  notice.hidden = !lock;
+  if (!lock) {
+    $("#pending-export-button").hidden = true;
+    return;
+  }
+  const backup = lock.txId && state.backups.find(row => row.txId === lock.txId);
+  const guidance = backup?.kind === "account"
+    ? "请关闭原游戏标签页，在新标签页进入同一账号和对局，再点上方「刷新」核对收藏、券和蛋。"
+    : "请在同一对局点上方「刷新」，核对游戏数值。若缓存不一致，请重新载入游戏再核对。";
+  const text = guidance + (backup ? "" : " 可在「备份」中查找待确认的记录。");
+  if ($("#pending-guidance").textContent !== text) $("#pending-guidance").textContent = text;
+  $("#pending-reason").textContent = lock.message + (lock.txId ? ` · 事务 ${lock.txId}` : "");
+  $("#pending-export-button").hidden = !backup;
+  $("#pending-export-button").disabled = state.busy || !backup;
 }
 
 function persistSafetyLock() {
@@ -275,13 +283,11 @@ function persistSafetyLock() {
 }
 
 function syncWriteAccessUi() {
-  const nativeButton = $("#native-backup-button");
-  if (state.safetyLock) {
-    nativeButton.textContent = "下载当前对局 .prsv";
-    nativeButton.title = "结果待确认期间导出的文件不是修改前备份，只用于留存当前状态";
-  } else {
-    nativeButton.textContent = "下载对局 .prsv";
-    nativeButton.removeAttribute("title");
+  const locked = Boolean(state.safetyLock);
+  for (const [button, scope] of [[$("#native-backup-button"), "对局"], [$("#system-backup-button"), "账号"]]) {
+    button.textContent = `下载${locked ? "当前" : ""}${scope} .prsv`;
+    if (locked) button.title = "结果待确认期间导出的文件只用于留存当前状态";
+    else button.removeAttribute("title");
   }
 
   if (!state.model) {
@@ -290,28 +296,21 @@ function syncWriteAccessUi() {
   }
 
   const warning = $("#read-only-warning");
-  const locked = Boolean(state.safetyLock);
-  warning.hidden = !locked && !state.model.readOnly;
-  warning.textContent = locked
-    ? safetyLockGuidance()
-    : state.model.readOnly
-      ? state.model.capabilities?.nativeBackup
-        ? "在「备份」中可以分别下载对局和账号文件。"
-        : "当前只能查看对局，游戏未提供可用的导出接口。"
-      : "";
+  warning.hidden = locked || !state.model.readOnly;
+  warning.textContent = warning.hidden ? "" : state.model.capabilities?.nativeBackup
+    ? "在「备份」中可以分别下载对局和账号文件。"
+    : "当前只能查看对局，游戏未提供可用的导出接口。";
 
   setEditorReadOnly(locked || state.model.readOnly);
+  const run = state.model.run;
+  const context = `游戏 ${run.gameVersion || "未知"} · 存档 ${run.displaySlot} · 第 ${run.waveIndex} 波`;
   if (locked) {
-    setConnection(
-      "warning",
-      "先核对上一次保存结果",
-      "点顶部刷新核对。核对通过后可继续修改；记录可在备份页导出。",
-    );
+    setConnection("warning", "已暂停修改", context);
   } else {
     setConnection(
       state.model.readOnly ? "warning" : "safe",
       state.model.readOnly ? "已连接，先查看当前状态" : "对局已连接，可以补给了",
-      `存档 ${state.model.run.displaySlot} · 第 ${state.model.run.waveIndex} 波${state.model.readOnly ? ` · ${state.model.readOnlyReason || "等回到可修改的阶段，再点刷新。"}` : ""}`,
+      context + (state.model.readOnly ? ` · ${state.model.readOnlyReason || "等回到可修改的阶段，再点刷新。"}` : ""),
     );
   }
   updateActionState();
@@ -337,7 +336,8 @@ function engageSafetyLock({ action, response = null, message = "", clientRequest
   syncWriteAccessUi();
   const history = $("#backup-list")?.closest("details");
   if (history) history.open = true;
-  toast(safetyLockGuidance(), "warning", 16000);
+  window.scrollTo({ top: 0, behavior: "instant" });
+  $("#toast").hidden = true;
 }
 
 function bindSafetyLockToBackup(backup) {
@@ -375,10 +375,12 @@ function invalidatePreview() {
 }
 
 function updateActionState() {
+  renderPendingWrite();
   const writeLocked = !state.model || state.model.readOnly || Boolean(state.safetyLock);
   $("#action-context").textContent = state.safetyLock
     ? "保存结果待确认 · 请先核对记录"
-    : state.model?.readOnly ? "只读模式 · 暂停修改" : "局内修改 · 先预览，再保存";
+    : state.model?.readOnly ? "只读模式 · 暂停修改"
+      : state.preview ? `已预览 ${state.preview.diffs.length} 项 · 请核对后保存` : "局内修改 · 先预览，再保存";
   $("#view-backups-button").hidden = !writeLocked;
   $("#view-backups-button").disabled = state.busy;
   $("#preview-button").hidden = writeLocked;
@@ -401,7 +403,7 @@ function updateActionState() {
   const rareEncounter = state.model?.rareEncounter;
   $("#rare-encounter-button").disabled = state.busy
     || !rareEncounter
-    || (!rareEncounter.armed && (state.model?.readOnly || !rareEncounter.supported));
+    || (!rareEncounter.armed && (writeLocked || !rareEncounter.supported));
   workflows.updateActionState(writeLocked);
 }
 
@@ -731,7 +733,8 @@ function renderBackups(backups) {
     row.append(createElement("div", {
       className: "backup-meta",
       text: `${formatDate(backup.createdAt)} · ${Number(backup.operationCount ?? 0)} 项 · 游戏 ${backup.gameVersion || "未知"}`
-        + (backup.updatedAt && backup.updatedAt !== backup.createdAt ? ` · 更新 ${formatDate(backup.updatedAt)}` : ""),
+        + (backup.acknowledgedAt ? ` · 已核对页面 ${formatDate(backup.acknowledgedAt)}`
+          : backup.updatedAt && backup.updatedAt !== backup.createdAt ? ` · 更新 ${formatDate(backup.updatedAt)}` : ""),
     }));
     const integrity = [];
     if (backup.beforeFullHash) integrity.push(`完整快照 SHA-256 ${formatHash(backup.beforeFullHash)}`);
@@ -874,7 +877,7 @@ async function refreshAll({ quiet = false, unlockSafety = false } = {}) {
       toast(
         state.safetyLock
           ? "已核对一个事务，但当前对局仍有其他待确认记录，请再次刷新"
-          : "已刷新并恢复，可以继续使用",
+          : "已核对当前页面。请检查游戏里的实际数值，避免重复保存。",
         "warning",
         7000,
       );
@@ -903,6 +906,7 @@ async function refreshAll({ quiet = false, unlockSafety = false } = {}) {
 async function refreshPocket() {
   if (state.busy) return;
   await refreshAll({ unlockSafety: true });
+  if (state.model && !state.safetyLock) await workflows.refreshCollection();
 }
 
 async function previewChanges() {
@@ -1141,6 +1145,11 @@ $("#editor-form").addEventListener("submit", event => {
 });
 $("#refresh-button").addEventListener("click", () => void refreshPocket());
 $("#pocket-refresh-button").addEventListener("click", () => void refreshPocket());
+$("#toast-dismiss").addEventListener("click", () => { $("#toast").hidden = true; });
+$("#pending-export-button").addEventListener("click", () => {
+  const txId = state.safetyLock?.txId;
+  if (txId && !state.busy && state.backups.some(row => row.txId === txId)) void exportBackup(txId);
+});
 $("#view-backups-button").addEventListener("click", () => {
   $("#tab-backup").click();
   $("#tab-backup").focus();
