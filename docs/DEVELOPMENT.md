@@ -14,7 +14,8 @@
 | `npm run test:static` | 版本、权限、DOM 与全部运行时源码检查 |
 | `npm run pack` | 生成扩展目录和当前版本 ZIP |
 | `npm run pack:offline` | 单独生成只连接 `127.0.0.1:8000` 的离线测试扩展，保留官网版产物 |
-| `npm run preview:ui` | 本机 `127.0.0.1:4178/sidepanel/index.html` 合成数据界面预览；不连接游戏 |
+| `npm run preview:ui` | 构建并预览 `http://127.0.0.1:4178/`，侧栏位于 `/sidepanel/index.html` |
+| `npm run build:demo` | 生成独立静态目录 `dist/demo/`，无需 npm 依赖 |
 
 上述命令只涉及本扩展，不依赖原工作区的根目录脚本或其他项目。
 
@@ -49,7 +50,7 @@
 
 ## 扩展版本与入口维护
 
-当前扩展版本 `1.1.0`。发布时同步以下位置。
+当前扩展版本 `1.2.0`。发布时同步以下位置。
 
 - `manifest.json` 的 `version`；
 - `package.json` 的 `version`；
@@ -58,6 +59,14 @@
 - `THIRD_PARTY_NOTICES.md`、`sidepanel/assets/CREDITS.txt` 和 README 中的版本及 ZIP 名称。
 
 移动入口时同步清单、ES module 导入、测试导入和文档。`check.mjs` 与静态源码测试递归发现各自目录下的 JS/MJS 文件，后续新增模块不用维护手写文件清单；`src/`、`sidepanel/` 以外的新运行时目录仍需同步检查与打包范围。
+
+## 1.2.0 侧栏与演示维护
+
+- 界面中文文案在 `sidepanel/index.html` 和 JS 视图中，英文对应 `sidepanel/messages.js` 与 `i18n.js`。动态标签使用 `setText`，直接显示的游戏原值用 `raw`。禁止在请求、备份、校验或事务记录中替换文字。扩展管理页的名称和描述来自 `_locales/`。
+- 官网与离线安装包使用 `sidepanel/bridge.js` 发送真实的扩展消息。演示构建只复制所需视图，共用参数处理和许可证，使用 `scripts/demo/bridge.js` 配合 `tests/fixtures/ui-preview.js`。演示不发布扩展清单、后台或页面适配器，禁止网络连接。模拟目录和层数不代表游戏数据。
+- 用 `npm run preview:ui` 预览两种语言，直接打开侧栏地址加 `?readonly` 或 `?connection_error` 可复测只读与重连。测试重置时等待子页面重新加载。
+- GitHub Pages 从 `gh-pages` 根目录发布。发布演示时用干净的独立工作树，检查并同步 `dist/demo/` 中的静态文件，含 `.nojekyll`，不要推送整个 `dist/`。主分支的扩展发布与演示部署相互独立。
+- 此版通过 36 个 JS/MJS 文件的语法检查和 201 项测试。两种安装包和演示站分别验证，浏览器测试见[实测记录](OFFLINE_TESTING.md#chrome-实测与后续维护)。
 
 ## 1.1.0 维护验证
 
