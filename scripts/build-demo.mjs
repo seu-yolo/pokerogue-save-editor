@@ -27,7 +27,7 @@ export async function buildDemo() {
     .replace('id="first-guide"', 'id="first-guide" data-collapsed')
     .replace('id="native-backup-button"', 'id="native-backup-button" data-sample="模拟对局备份"')
     .replace('id="system-backup-button"', 'id="system-backup-button" data-sample="模拟账号备份"')
-    .replace(/<div class="toolbar history-tools">[\s\S]*?<\/div>/, "")
+    .replace(/ *<div class="toolbar history-tools">[\s\S]*?<\/div>\n/, "")
     .replace("先到「备份」下载对局和账号两个文件，确认已保存。", "演示使用虚拟数据。可在「备份」模拟留存两份文件。")
     .replace("修改前分别下载，确认文件已保存。官网正式版不能通过菜单导入恢复。", "演示仅在内存中模拟备份，不下载文件，不读取你的存档。")
     .replace("这里保留最近 20 份记录，结果待确认的会额外留下。可逐份导出 JSON 用于排查，但 JSON 不能直接导入游戏。", "刷新演示会清空模拟记录。");
