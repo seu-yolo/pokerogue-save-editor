@@ -1,3 +1,4 @@
+import { english, setText } from "../sidepanel/i18n.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -119,7 +120,7 @@ test("pending guidance follows the locked record and only offers its matching ex
   const $ = selector => nodes[selector] ??= {};
   const state = { safetyLock: { txId: "pending-2", message: "通信中断" }, backups: [{ txId: "other" }], busy: false };
   const start = source.indexOf("function renderPendingWrite(");
-  const render = vm.runInNewContext(source.slice(start, source.indexOf("\n}", start) + 2) + "\nrenderPendingWrite", { state, $ });
+  const render = vm.runInNewContext(source.slice(start, source.indexOf("\n}", start) + 2) + "\nrenderPendingWrite", { state, $, setText, english });
   render();
   assert.equal($("#pending-write").hidden, false);
   assert.equal($("#pending-export-button").hidden, true);

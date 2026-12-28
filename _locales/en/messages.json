@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "Rotom Pocket · PokéRogue Save Editor"
+  },
+  "shortName": {
+    "message": "Rotom Pocket"
+  },
+  "description": {
+    "message": "Manage your PokéRogue run, starters, vouchers and eggs in Chrome’s side panel."
+  },
+  "openPanel": {
+    "message": "Open Rotom Pocket"
+  },
+  "offlineName": {
+    "message": "Rotom Pocket · Offline"
+  },
+  "offlineShort": {
+    "message": "Rotom Offline"
+  },
+  "offlineDescription": {
+    "message": "For the local PokéRogue game at 127.0.0.1:8000 only. Does not access the official site."
+  },
+  "offlineOpen": {
+    "message": "Open Rotom Pocket (offline)"
+  }
+}

@@ -21,7 +21,7 @@ const DIST_ROOT = path.join(PROJECT_ROOT, "dist");
 const OFFLINE_BUILD = process.argv.includes("--offline");
 const OUTPUT_NAME = OFFLINE_BUILD ? "RogueSave-Offline" : "RogueSave";
 const EXTENSION_ROOT = path.join(DIST_ROOT, OUTPUT_NAME);
-const PACKAGE_ENTRIES = Object.freeze(["manifest.json", "src", "sidepanel", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
+const PACKAGE_ENTRIES = Object.freeze(["manifest.json", "_locales", "src", "sidepanel", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
 const IGNORED_NAMES = new Set([".DS_Store", "Thumbs.db"]);
 const RELEASE_ARCHIVE_PATTERN = /^RogueSave(?:-Offline)?-v\d+(?:\.\d+){0,3}\.zip$/;
 const MAX_UINT16 = 0xffff;
@@ -315,13 +315,13 @@ async function main() {
   const packageJson = await readJson(path.join(PROJECT_ROOT, "package.json"), "package.json");
   validateVersion(manifest, packageJson);
   if (OFFLINE_BUILD) {
-    manifest.name = "洛托姆口袋 · 离线测试";
-    manifest.short_name = "洛托姆口袋（离线）";
-    manifest.description = "仅连接本机 127.0.0.1:8000 的 PokéRogue 离线测试环境，不访问官网账号。";
+    manifest.name = "__MSG_offlineName__";
+    manifest.short_name = "__MSG_offlineShort__";
+    manifest.description = "__MSG_offlineDescription__";
     // Chrome match patterns ignore ports; the background independently checks
     // the exact origin including :8000 before any injection or data operation.
     manifest.host_permissions = ["http://127.0.0.1/*"];
-    manifest.action.default_title = "打开洛托姆口袋（离线测试）";
+    manifest.action.default_title = "__MSG_offlineOpen__";
   }
 
   const archivePath = path.join(DIST_ROOT, `${OUTPUT_NAME}-v${manifest.version}.zip`);

@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "洛托姆口袋 · Rotom Pocket"
+  },
+  "shortName": {
+    "message": "洛托姆口袋"
+  },
+  "description": {
+    "message": "管理 PokéRogue 當前對局、初始寶可夢收藏、抽獎券與隨機傳說蛋。"
+  },
+  "openPanel": {
+    "message": "開啟洛托姆口袋"
+  },
+  "offlineName": {
+    "message": "洛托姆口袋 · 離線測試"
+  },
+  "offlineShort": {
+    "message": "洛托姆口袋（離線）"
+  },
+  "offlineDescription": {
+    "message": "僅連接本機 127.0.0.1:8000 的 PokéRogue 離線遊戲，不存取官網帳號。"
+  },
+  "offlineOpen": {
+    "message": "開啟洛托姆口袋（離線測試）"
+  }
+}

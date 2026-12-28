@@ -3,7 +3,7 @@
  * it in PokéRogue's MAIN world, where the live game objects exist.
  */
 export async function pokeroguePageCommand(request) {
-  const ADAPTER_VERSION = "1.1.0";
+  const ADAPTER_VERSION = "1.2.0";
   const SUPPORTED_VERSIONS = ["1.12.0.10", "1.12.0.11", "1.12.3.3"];
   const SCENE_CACHE_KEY = "__ROGUESAVE_SCENE_V1__";
   const PAGE_INSTANCE_KEY = "__ROGUESAVE_PAGE_INSTANCE_V1__";

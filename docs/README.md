@@ -2,7 +2,9 @@
 
 安装和使用从 [项目 README](../README.md) 开始，版本变化见 [更新记录](../CHANGELOG.md)。
 
+- [v1.2.0 发布说明](releases/v1.2.0.md) · [English guide](../README.en.md) · [模拟体验](https://seu-yolo.github.io/pokerogue-save-editor/)
 - [v1.1.0 发布说明](releases/v1.1.0.md) 介绍游戏 1.12.3.3 的写入支持、更新方法和限制。
+- [维护路线](ROADMAP.md) 和 [贡献指南](../CONTRIBUTING.md) 说明后续方向和参与方式。
 - [使用说明](USAGE.md) 包含图鉴查找、券数设置、原生备份和保存中断后的核对步骤。
 - [Chrome 实测与后续维护](OFFLINE_TESTING.md#chrome-实测与后续维护) 记录安装包验证、原生文件恢复结果和待测项目。
 - [架构与代码定位](ARCHITECTURE.md)：查找侧栏、后台、游戏适配和备份处理。

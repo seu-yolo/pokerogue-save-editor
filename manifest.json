@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "洛托姆口袋 · Rotom Pocket",
-  "short_name": "洛托姆口袋",
-  "version": "1.1.0",
+  "name": "__MSG_name__",
+  "short_name": "__MSG_shortName__",
+  "version": "1.2.0",
   "minimum_chrome_version": "116",
-  "description": "管理 PokéRogue 当前对局、永久宝可梦收藏、抽奖券与随机传说蛋。",
+  "description": "__MSG_description__",
   "permissions": [
     "scripting",
     "sidePanel",
@@ -18,12 +18,13 @@
     "type": "module"
   },
   "action": {
-    "default_title": "打开洛托姆口袋"
+    "default_title": "__MSG_openPanel__"
   },
   "side_panel": {
     "default_path": "sidepanel/index.html"
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
-  }
+  },
+  "default_locale": "en"
 }
