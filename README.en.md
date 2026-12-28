@@ -1,52 +1,61 @@
 # Rotom Pocket · PokéRogue Save Editor
 
-[简体中文](README.md) · [Try a sample save](https://seu-yolo.github.io/pokerogue-save-editor/) · [Release notes](https://github.com/seu-yolo/pokerogue-save-editor/releases/latest) · [Report a problem](https://github.com/seu-yolo/pokerogue-save-editor/issues/new/choose)
+Edit a [PokéRogue](https://pokerogue.net/) save from Chrome’s side panel. Heal your party or restock Poké Balls mid-run. Want to start your next run with Moltres? Look up `#146` in **Starters**.
 
-Manage a PokéRogue run, collection and backups in a Chrome side panel. This unofficial extension supports Chrome 116+ and editing game versions **1.12.3.3, 1.12.0.11 and 1.12.0.10**. Other versions stay read-only. Export availability depends on the game.
+**[Download v1.2.0 for pokerogue.net](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-v1.2.0.zip)** · [Installation](#installation) · [简体中文](README.md)
 
-**Try the [interactive demo](https://seu-yolo.github.io/pokerogue-save-editor/) first.** Choose +1,000, preview the difference, save the run and undo it. The demo uses fictional data. It cannot connect to the game or open your files.
+[Try healing a sample party](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en). Preview the change, save it, then undo it. No install or login needed. Your own save stays untouched.
+
+[![Demo preview showing Pikachu going from 38 to 105 HP and Swampert from 62 to 141 HP](docs/assets/heal-en.png)](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en)
 
 ## Installation
 
-| Where you play | Download |
-| --- | --- |
-| [pokerogue.net](https://pokerogue.net/) | [Website ZIP](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-v1.2.0.zip) |
-| Local game at `http://127.0.0.1:8000` | [Offline ZIP](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-Offline-v1.2.0.zip) · game files not included |
+1. Extract the ZIP. Open `chrome://extensions/` and turn on **Developer mode**.
+2. Click **Load unpacked** and select the folder that directly contains `manifest.json`.
+3. Open or refresh [PokéRogue](https://pokerogue.net/). Keep just one game tab open. Click the puzzle piece in Chrome’s toolbar and select **Rotom Pocket**.
+4. Start or resume a run. When you can choose a move, click **Refresh** in the panel. Check the slot and wave.
 
-1. Extract the appropriate ZIP. Skip GitHub’s automatically generated source archives.
-2. Open `chrome://extensions/`, enable Developer mode and click **Load unpacked**. Choose the folder containing `manifest.json`.
-3. Open a single game tab or refresh it. Click the extension icon, start or resume a run and click **Refresh** when you can select a move.
+Requires Chrome 116 or later. Editing works with game versions `1.12.3.3`, `1.12.0.11` and `1.12.0.10`. Other versions are read-only. [What we tested in Chrome](docs/OFFLINE_TESTING.md#chrome-实测与后续维护) (Chinese)
 
-The UI starts in Chinese for Chinese browser locales and English otherwise. Click EN or 中文 to switch. The extension remembers your choice, guide setting and favorite IDs locally. Game-provided names follow the game language. Some technical errors retain their original wording.
+<details>
+<summary>Playing offline?</summary>
 
-### Updating without losing history
+Use [RogueSave-Offline-v1.2.0.zip](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-Offline-v1.2.0.zip) and follow the same steps. It only connects to `http://127.0.0.1:8000`. You’ll need a [separate copy of the game](docs/OFFLINE_TESTING.md) (Chinese).
 
-Finish pending saves, verify any uncertain results and export backups. Extract the new files into the **same folder** as the previous build without nesting them. Reload Rotom Pocket in `chrome://extensions/`, refresh the game and reopen the panel. Never uninstall or clear storage to update. The panel stays read-only if Chrome still runs an old background worker.
+</details>
 
-## Protect your save
+<details>
+<summary>Updating an existing installation?</summary>
 
-Download both files in **Backups** before editing. Check that the downloads finished. Use only data you control. Editing can put your progress or account at risk.
+Wait for saves to finish, check any unconfirmed results and export your backups. Extract the new files into the **same folder**, keeping `manifest.json` in place. Reload Rotom Pocket at `chrome://extensions/`, refresh the game and reopen the panel. Uninstalling the extension or clearing its storage can erase your history.
 
-| Scope | Contents | Recovery |
-| --- | --- | --- |
-| Run .prsv | Current slot, party, items and money | Undo immediately while state matches. Compatible offline game → Manage Data → Import Session → original slot. |
-| Account .prsv | Starters, vouchers and eggs for every slot | No one-click undo. Compatible offline game → Manage Data → Import Data. |
+</details>
 
-**The official website has no import menu.** Importing replaces the selected data. Keep a separate copy of current progress first. Local JSON history is for diagnostics. The game cannot import it.
+## Your first edit
 
-If a save is unconfirmed, **do not submit again**. Keep the original backups. For a run, click Refresh and check the actual values in the same run. For account changes, close the old game tab and open the same account and run in a new one before refreshing and checking. Follow the instructions on screen.
+**Open Backups and download both .prsv files, one for the run and one for the account.** Check that both downloads finished. The official site has no import menu.
 
-<p><img src="docs/assets/v1.2.0/run-en.png" alt="Run controls" width="245"> <img src="docs/assets/v1.2.0/backup.png" alt="Separate account and run exports" width="245"></p>
+- **Heal your party.** In **Run**, click **Heal all** → **Preview** → **Save run**. Stay on the same turn. You can undo the edit at the top of the panel while the run is unchanged.
+- **Unlock a starter.** Under **Starters**, search by name or number, pick a Pokémon and review the unlocks before saving. This changes your options for the next run. Your current party stays the same.
+- **Add vouchers.** In **Gacha**, enter the total you want. If you have 12 regular vouchers and want 5 more, enter `17`.
 
-## Features
+**Starters, vouchers and eggs affect every slot and have no one-click undo.** If a save is unconfirmed, stop and check the result before trying again.
 
-- **Run** lets you adjust money, heal the party, manage balls and supported items and set a one-time rare encounter. Star an item to pin it to the top of the list.
-- **Starters** supports name search, exact IDs such as `#146`, favorites and starter unlocks for future runs. Existing unlocks are preserved.
-- **Gacha** sets voucher totals for changed types only. Legendary Eggs still need 100 waves to hatch.
-- **Backups** keeps recent edits and unresolved transactions locally. The game itself handles account saves. The extension uses no external analytics.
+<details>
+<summary>How do I check a save or restore a backup?</summary>
 
-[Chrome verification notes](docs/OFFLINE_TESTING.md#chrome-实测与后续维护) distinguish the public login page, isolated server tests and offline Guests. We have not tested writes to a live production account.
+For a run edit, click **Refresh** and check the values in that run. For an account edit, close the game tab, reopen the same account and run in a new tab, then click **Refresh** and check the values. Keep the original backups.
 
-## Contributing
+In a compatible offline game, open **Manage Data**. Use **Import Session** for the original run slot and **Import Data** for the account. Importing overwrites progress, so back up your current data first. The game cannot import diagnostic JSON.
 
-See [CONTRIBUTING](CONTRIBUTING.md) and [the changelog](CHANGELOG.md). Do not post credentials, saves, diagnostic JSON or unredacted screenshots. Original code is [MIT licensed](LICENSE). Third-party assets have [separate terms](THIRD_PARTY_NOTICES.md). This project is independent of PokéRogue, Nintendo and The Pokémon Company.
+</details>
+
+[Side panel screenshot](docs/assets/v1.2.0/run-en.png) · [Release notes](https://github.com/seu-yolo/pokerogue-save-editor/releases/latest) · [Contributing](CONTRIBUTING.md)
+
+## Feedback
+
+[Report a problem](https://github.com/seu-yolo/pokerogue-save-editor/issues/new/choose) with the game, extension and Chrome versions and the steps you took. Redact screenshots. Keep credentials, saves and diagnostic files private.
+
+Rotom Pocket is unofficial. Edit only your own saves. Edits can put your progress or account at risk. History stays on your device. The game handles account saves through its own service. We haven’t tested writes to a live account on pokerogue.net.
+
+[MIT license](LICENSE) for original code and documentation. [Third-party assets and licenses](THIRD_PARTY_NOTICES.md)

@@ -16,6 +16,8 @@ export async function buildDemo() {
     await copy(entry);
   }
   await copy("scripts/demo/bridge.js", "sidepanel/bridge.js");
+  await copy("scripts/demo/panel.css", "sidepanel/panel.css");
+  await copy("scripts/demo/practice.js");
   await copy("scripts/demo/site.js", "site.js");
   await copy("scripts/demo/site.css", "site.css");
   await writeFile(path.join(out, ".nojekyll"), "");
@@ -23,7 +25,13 @@ export async function buildDemo() {
   const html = await readFile(path.join(root, "sidepanel/index.html"), "utf8");
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">`;
   const sample = html.replace("<head>", "<head>\n    " + policy)
-    .replace("<body>", '<body><aside class="demo-banner">界面预览 · 模拟数据 · 未连接游戏</aside>')
+    .replace("</head>", '<link rel="icon" href="assets/rotom-icon.png">\n    <link rel="stylesheet" href="panel.css">\n  </head>')
+    .replace("<body>", `<body>
+    <aside class="demo-banner">
+      <a href="../">← 返回演示</a>
+      <span>示例存档</span>
+      <button type="button" id="reset-demo">重置示例</button>
+    </aside>`)
     .replace('id="first-guide"', 'id="first-guide" data-collapsed')
     .replace('id="native-backup-button"', 'id="native-backup-button" data-sample="模拟对局备份"')
     .replace('id="system-backup-button"', 'id="system-backup-button" data-sample="模拟账号备份"')

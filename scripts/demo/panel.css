@@ -1,0 +1,23 @@
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 500px;
+  margin: auto;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.demo-banner a, .demo-banner button {
+  background: transparent;
+  border: 0;
+  padding: 9px 0;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.demo-banner ~ .app-shell #connection-chip.chip-safe { display: none; }
+@media (max-width: 350px) {
+  .demo-banner { font-size: 12px; }
+}

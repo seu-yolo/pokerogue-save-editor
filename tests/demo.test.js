@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { practice } from "../scripts/demo/practice.js";
 import { createDemo } from "./fixtures/ui-preview.js";
 
 const inspect = async send => (await send({ type: "INSPECT" })).model;
@@ -49,4 +50,23 @@ test("simulated healing, item and egg changes are reflected on the next read", a
   assert.equal(next.party[0].hp, next.party[0].maxHp);
   assert.equal(next.modifiers[0].stackCount, 2);
   assert.equal((await send({ type: "ITEM_CATALOG" })).items[0].limits[0].remaining, 2);
+});
+
+test("guided recovery leaves HP and PP untouched until save, then undo restores the sample", async () => {
+  const lesson = practice();
+  const next = async step => {
+    const { value } = await lesson.next();
+    assert.equal(value.step, step);
+    return value.model;
+  };
+  const initial = structuredClone(await next("choose"));
+  assert.deepEqual(await next("selected"), initial);
+  assert.deepEqual(await next("preview"), initial);
+  const saved = await next("saved");
+  for (const member of saved.party) {
+    assert.equal(member.hp, member.maxHp);
+    assert.ok(member.ppUsed.every(used => used === 0));
+  }
+  assert.deepEqual((await practice().next()).value.model, initial);
+  assert.deepEqual(await next("undone"), initial);
 });
