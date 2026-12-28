@@ -4,9 +4,11 @@ Edit a [PokéRogue](https://pokerogue.net/) save from Chrome’s side panel. Hea
 
 **[Download v1.2.0 for pokerogue.net](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-v1.2.0.zip)** · [Installation](#installation) · [简体中文](README.md)
 
-[Try healing a sample party](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en). Preview the change, save it, then undo it. No install or login needed. Your own save stays untouched.
+[▶ Watch the one-minute demo](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en) · [Download MP4](https://seu-yolo.github.io/pokerogue-save-editor/rotom-pocket.mp4) · [Try the panel with sample data](https://seu-yolo.github.io/pokerogue-save-editor/sidepanel/index.html)
 
-[![Demo preview showing Pikachu going from 38 to 105 HP and Swampert from 62 to 141 HP](docs/assets/heal-en.png)](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en)
+[![Video preview of a PokéRogue battle alongside the Heal all button in Rotom Pocket](docs/assets/rotom-preview.jpg)](https://seu-yolo.github.io/pokerogue-save-editor/?lang=en)
+
+Recorded with an offline Guest and captioned in English and Chinese. Watch a run edit and undo, or skip to 00:26 to unlock Moltres and use Aeroblast on the first turn of a new run.
 
 ## Installation
 

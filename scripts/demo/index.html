@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <meta name="description" content="Try Rotom Pocket, a PokéRogue save editor for Chrome. Heal a sample party, preview your changes and undo the save. 用示例队伍试试洛托姆口袋。">
+  <meta name="description" content="Watch Rotom Pocket edit a PokéRogue run in Chrome. A one-minute offline recording with Chinese and English captions. 洛托姆口袋一分钟实录。">
   <title>Rotom Pocket · PokéRogue Save Editor · 洛托姆口袋</title>
   <link rel="icon" href="./sidepanel/assets/rotom-icon.png">
   <link rel="stylesheet" href="./site.css">
-  <script type="module" src="./site.js"></script>
+  <link rel="stylesheet" href="./watch.css">
+  <script type="module" src="./watch.js"></script>
 </head>
 <body>
   <header>
@@ -16,53 +17,39 @@
     <nav><a href="https://github.com/seu-yolo/pokerogue-save-editor">GitHub ↗</a><button id="language" lang="zh-CN">中文</button></nav>
   </header>
   <main>
-    <h1 data-zh="试试给全队回血">Heal your party</h1>
-    <p class="lead" data-zh="这是 PokéRogue 的示例对局。不用安装或登录，怎么改都不会影响你自己的存档。">This is a sample PokéRogue run. No login or install. Your own save stays untouched.</p>
-    <div class="practice">
-      <section class="party" aria-labelledby="party-title">
-        <div class="bar">
-          <h2 id="party-title"><img width="23" height="23" src="./sidepanel/assets/poke-ball.svg" alt=""><span data-zh="示例对局">Sample run</span></h2>
-          <span id="wave"></span>
-        </div>
-        <div id="team"></div>
-        <template id="member">
-          <div class="member">
-            <div class="name"><strong></strong><small></small></div>
-            <div class="health"><span>HP</span><progress aria-hidden="true"></progress><span class="hp"></span></div>
-          </div>
-        </template>
-      </section>
-      <section class="controls" aria-labelledby="step-title">
-        <div class="bar">
-          <ol>
-            <li data-for="choose" data-zh="选择">Choose</li>
-            <li data-for="selected" data-zh="预览">Preview</li>
-            <li data-for="preview" data-zh="保存">Save</li>
-            <li data-for="saved" data-zh="撤销">Undo</li>
-          </ol>
-          <button hidden id="reset" data-zh="重来">Restart</button>
-        </div>
-        <div class="instruction" role="status" aria-atomic="true">
-          <h2 id="step-title"></h2>
-          <p id="explain"></p>
-        </div>
-        <button id="action" aria-describedby="explain" disabled>Loading…</button>
-      </section>
+    <div class="intro">
+      <h1 id="title" data-zh="这局给队伍回血，下局带火焰鸟出战">Heal your team, then start a new run with Moltres</h1>
+      <span data-zh="离线实录 · 1 分钟">Offline recording · 1 min</span>
     </div>
-    <noscript>Enable JavaScript to try the sample. 请启用 JavaScript 以运行演示。</noscript>
-    <div class="more">
-      <div>
-        <h2 data-zh="还想试试别的？">Want to try more?</h2>
-        <p data-zh="补几张券，或在「收藏」里搜 #146 解锁火焰鸟。">Add money, change voucher counts or search for #146 to unlock Moltres.</p>
-      </div>
-      <a id="explore" href="./sidepanel/index.html" data-zh="打开完整侧栏演示 →">Try the full side panel →</a>
+    <div class="screen">
+      <video controls playsinline preload="metadata" aria-labelledby="title" poster="./preview.jpg" src="./rotom-pocket.mp4">
+        <track kind="metadata" src="./captions.vtt" default>
+      </video>
+      <button id="play" aria-labelledby="play-caption" hidden><span aria-hidden="true"></span><span id="play-caption" data-zh="播放实录">Play video</span></button>
+    </div>
+    <p id="caption"></p>
+    <p role="alert" id="play-error" data-zh="视频暂时无法播放。可以用下面的链接下载 MP4。" hidden>Can’t play the video here. Use the MP4 download link below.</p>
+    <div class="chapters" hidden>
+      <button data-time="0"><span>00:00</span><span data-zh="备份存档">Backups</span></button>
+      <button data-time="8.4"><span>00:08</span><span data-zh="加钱和回血">Money &amp; HP</span></button>
+      <button data-time="20.7"><span>00:20</span><span data-zh="撤销修改">Undo</span></button>
+      <button data-time="26.1"><span>00:26</span><span data-zh="解锁火焰鸟">Unlock Moltres</span></button>
+      <button data-time="44"><span>00:44</span><span data-zh="新开一局">New run</span></button>
+    </div>
+    <div class="under">
+      <p data-zh="PokéRogue 1.12.3.3 · 离线 Guest · 无声，中英字幕">PokéRogue 1.12.3.3 · Offline Guest · Silent with Chinese and English captions</p>
+      <a download href="./rotom-pocket.mp4" data-zh="下载视频 MP4 ↓">Download MP4 ↓</a>
+    </div>
+    <div class="options">
+      <a class="download" href="https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v{{version}}/RogueSave-v{{version}}.zip" data-zh="下载官网版扩展 ↓">Get the extension ↓</a>
+      <a id="guide" href="https://github.com/seu-yolo/pokerogue-save-editor/blob/main/README.en.md#installation" data-zh="安装步骤 ↗">Installation ↗</a>
+      <a id="explore" href="./sidepanel/index.html" data-zh="用示例存档试试侧栏 →">Try the panel with sample data →</a>
     </div>
   </main>
   <footer>
     <div><span data-zh="洛托姆口袋">Rotom Pocket</span> v{{version}} <span data-zh="· 非官方 Chrome 扩展">· Unofficial Chrome extension</span></div>
     <div class="links">
-      <a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v{{version}}/RogueSave-v{{version}}.zip" data-zh="下载官网版 ↓">Download ZIP ↓</a>
-      <a id="guide" href="https://github.com/seu-yolo/pokerogue-save-editor/blob/main/README.en.md#installation" data-zh="安装步骤 ↗">Installation ↗</a>
+      <a href="./practice.html" data-zh="回血练习">Practice healing</a>
       <a href="./THIRD_PARTY_NOTICES.md" data-zh="素材与许可">Credits &amp; licenses</a>
     </div>
   </footer>

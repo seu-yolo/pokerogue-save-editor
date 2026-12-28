@@ -18,8 +18,11 @@ export async function buildDemo() {
   await copy("scripts/demo/bridge.js", "sidepanel/bridge.js");
   await copy("scripts/demo/panel.css", "sidepanel/panel.css");
   await copy("scripts/demo/practice.js");
-  await copy("scripts/demo/site.js", "site.js");
-  await copy("scripts/demo/site.css", "site.css");
+  for (const file of ["site.js", "site.css", "language.js", "watch.js", "watch.css", "captions.vtt"]) {
+    await copy("scripts/demo/" + file, file);
+  }
+  await copy("docs/assets/rotom-pocket.mp4", "rotom-pocket.mp4");
+  await copy("docs/assets/rotom-preview.jpg", "preview.jpg");
   await writeFile(path.join(out, ".nojekyll"), "");
   await writeFile(path.join(out, "src/shared/game-target.js"), 'export const GAME_ORIGIN = "https://demo.invalid";\n');
   const html = await readFile(path.join(root, "sidepanel/index.html"), "utf8");
@@ -40,8 +43,10 @@ export async function buildDemo() {
     .replace("修改前分别下载，确认文件已保存。官网正式版不能通过菜单导入恢复。", "演示仅在内存中模拟备份，不下载文件，不读取你的存档。")
     .replace("这里保留最近 20 份记录，结果待确认的会额外留下。可逐份导出 JSON 用于排查，但 JSON 不能直接导入游戏。", "刷新演示会清空模拟记录。");
   await writeFile(path.join(out, "sidepanel/index.html"), sample);
-  const home = await readFile(path.join(root, "scripts/demo/index.html"), "utf8");
-  await writeFile(path.join(out, "index.html"), home.replaceAll("{{version}}", EDITOR_VERSION));
+  for (const page of ["index.html", "practice.html"]) {
+    const source = await readFile(path.join(root, "scripts/demo", page), "utf8");
+    await writeFile(path.join(out, page), source.replaceAll("{{version}}", EDITOR_VERSION));
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await buildDemo();

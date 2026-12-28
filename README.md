@@ -4,9 +4,11 @@
 
 **[下载官网版 v1.2.0](https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v1.2.0/RogueSave-v1.2.0.zip)** · [安装步骤](#安装) · [English](README.en.md)
 
-[用示例存档试试全队恢复](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh)。可以预览、保存，再撤销一次。无需安装或登录，不会碰到你的存档。
+[▶ 看一分钟实录](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh) · [下载 MP4](https://seu-yolo.github.io/pokerogue-save-editor/rotom-pocket.mp4) · [试用侧栏](https://seu-yolo.github.io/pokerogue-save-editor/sidepanel/index.html)
 
-[![在线演示中，皮卡丘的 HP 将从 38 恢复到 105，巨沼怪从 62 恢复到 141](docs/assets/heal-zh.png)](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh)
+[![视频预览，左边是 PokéRogue 对局，右边在洛托姆口袋里选择一键全恢复](docs/assets/rotom-preview.jpg)](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh)
+
+视频用离线 Guest 录制。前半段看加钱、回血和撤销。想看火焰鸟，从 00:26 开始，最后能看到它在新一局使出气旋攻击。
 
 ## 安装
 
