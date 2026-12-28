@@ -1,4 +1,4 @@
-import { panelLocale, preference, remember } from "./sidepanel/i18n.js";
+import { initLanguage, locale } from "./language.js";
 import { practice } from "./scripts/demo/practice.js";
 
 const steps = {
@@ -30,17 +30,8 @@ const steps = {
 };
 
 const $ = selector => document.querySelector(selector);
-const labels = [...document.querySelectorAll("[data-zh]")].map(node => [node, node.textContent]);
 const names = { Pikachu: "皮卡丘", Swampert: "巨沼怪" };
-const language = $("#language");
 const action = $("#action");
-const url = new URL(location.href);
-const requested = url.searchParams.get("lang");
-let locale = panelLocale(preference("language"), navigator.language);
-if (requested === "zh" || requested === "en") {
-  locale = requested === "zh" ? "zh-CN" : "en";
-  remember("language", locale);
-}
 let lesson, state;
 
 function render() {
@@ -71,17 +62,6 @@ function render() {
   }));
 }
 
-function renderLanguage() {
-  const zh = locale === "zh-CN";
-  document.documentElement.lang = locale;
-  for (const [node, en] of labels) node.textContent = zh ? node.dataset.zh : en;
-  language.textContent = zh ? "English" : "中文";
-  language.lang = zh ? "en" : "zh-CN";
-  $("#guide").href = "https://github.com/seu-yolo/pokerogue-save-editor/blob/main/"
-    + (zh ? "README.md#安装" : "README.en.md#installation");
-  if (state) render();
-}
-
 async function advance(restart = false) {
   try {
     if (restart || state?.step === "undone") lesson = practice();
@@ -98,19 +78,10 @@ async function advance(restart = false) {
   }
 }
 
-language.addEventListener("click", () => {
-  locale = locale === "en" ? "zh-CN" : "en";
-  remember("language", locale);
-  if (requested) {
-    url.searchParams.delete("lang");
-    history.replaceState(null, "", url);
-  }
-  renderLanguage();
-});
 action.addEventListener("click", () => advance());
 $("#reset").addEventListener("click", async () => {
   await advance(true);
   action.focus();
 });
-renderLanguage();
+initLanguage(() => { if (state) render(); });
 await advance(true);

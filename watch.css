@@ -1,0 +1,52 @@
+body { width: min(94vw, 1140px, max(790px, calc((100svh - 280px) * 16 / 9))); }
+[hidden] { display: none !important; }
+header { height: 60px; }
+main { margin: 22px 0 28px; }
+.intro, .under, .options { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.intro, .under { justify-content: space-between; }
+.intro { margin-bottom: 17px; }
+h1 { font: 650 clamp(20px, 2vw, 27px)/1.35 system-ui, sans-serif; text-shadow: none; color: var(--paper); }
+.intro > span, .under { font-size: 14px; color: var(--cloud); }
+.screen { position: relative; border: 1px solid #60769c; box-shadow: 0 8px 20px #030d2133; }
+video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #10192b; }
+video:not([controls]) { cursor: pointer; }
+#play { position: absolute; inset: 0 45% 16% 0; display: flex; align-items: center; justify-content: center; gap: 12px; margin: auto; width: max-content; height: 54px; padding: 0 20px; color: #0e192f; background: var(--gold); border: 2px solid #ffeaac; box-shadow: 0 3px #a87136, 0 7px 16px #0a163673; font-size: 18px; font-weight: bold; }
+#play span:first-child { border-block: 9px solid transparent; border-left: 14px solid currentColor; }
+#play:hover { background: #ffe8ad; }
+#caption { display: none; }
+#play-error { color: #ffb1a6; padding-top: 10px; }
+.chapters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 12px 0; }
+.chapters button { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 9px; padding: 9px 3px; color: var(--paper); font-size: 14px; border-width: 2px 0 0; }
+.chapters span:first-child { color: var(--cloud); font: 14px Pixel, monospace; }
+.chapters button:hover { background: #33486b; }
+.chapters button[aria-current] { background: #213858; border-color: var(--mint); }
+.chapters button[aria-current] span { color: var(--mint); }
+.under { margin-top: 14px; }
+.options { margin-top: 22px; font-size: 15px; }
+.download { font-weight: bold; color: var(--sky); padding: 10px 16px; background: var(--gold); text-decoration: none; box-shadow: inset 0 -3px #b78242; }
+.download:hover { background: #ffe8ad; color: var(--sky); }
+#explore { margin-left: auto; color: var(--mint); }
+#explore:hover { color: var(--gold); }
+@media (max-width: 920px) {
+  .chapters button { flex-direction: column; line-height: 1.35; gap: 4px; }
+  .under { font-size: 13px; }
+}
+@media (max-width: 680px) {
+  header { height: 54px; }
+  main { margin: 18px 0; }
+  .intro, .under { gap: 5px; }
+  #caption:empty { display: none; }
+  #caption { display: block; margin-top: 10px; color: var(--paper); min-height: 3.2em; font-size: 15px; }
+  .intro { margin-bottom: 12px; }
+  h1 { font-size: 19px; }
+  .screen, .chapters { margin-inline: -3vw; border-inline: none; }
+  .chapters { gap: 2px; margin-block: 5px 12px; }
+  .chapters button { font-size: 12px; padding: 8px 1px; }
+  .chapters span:first-child { font-size: 13px; }
+  #play { inset: 0 45% 7% 0; height: 41px; padding: 0 12px; gap: 7px; font-size: 14px; }
+  #play span:first-child { border-block-width: 6px; border-left-width: 10px; }
+  .under { gap: 10px; }
+  .options { font-size: 14px; gap: 14px 20px; }
+  .download { padding: 10px 12px; }
+  #explore { margin-left: 0; }
+}
