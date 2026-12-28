@@ -1,0 +1,57 @@
+@font-face { font-family: Pixel; src: url("./sidepanel/assets/fonts/fusion-pixel-12px-proportional-zh_hans.otf.woff2") format("woff2"); font-display: swap; }
+* { box-sizing: border-box; }
+:root { color-scheme: dark; --paper: #fff4d8; --gold: #ffda80; --mint: #89e1ce; --cloud: #b6c7de; --sky: #111a2e; --border: #43597c; }
+body { margin: 0 auto; max-width: 1160px; padding: 0 5vw; font: 16px/1.65 system-ui, sans-serif; color: var(--paper); background: radial-gradient(ellipse at 85% 45%, #233658, transparent 62%), var(--sky); }
+a, button { color: inherit; font: inherit; text-underline-offset: 5px; cursor: pointer; }
+a:hover, button:hover { color: var(--gold); }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+button { border: 1px solid var(--border); background: #1d2d48; padding: 5px 13px; }
+header, nav, .brand, .bar, .balance, .links, footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+header { min-height: 74px; border-bottom: 1px solid var(--border); }
+header, .bar { font-size: 14px; }
+header a { text-decoration: none; }
+.brand { font: 18px Pixel, monospace; letter-spacing: 1px; color: var(--mint); gap: 10px; }
+.brand img { image-rendering: pixelated; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 424px); align-items: center; gap: clamp(32px, 6vw, 95px); padding: 34px 0 40px; }
+.kicker { font: 13px/1.6 ui-monospace, monospace; color: var(--mint); letter-spacing: 1.3px; }
+.kicker span { display: inline-block; margin-left: 6px; padding: 1px 6px; letter-spacing: 0; border: 1px solid #3f736d; background: #182f38; }
+h1 { margin: 12px 0 20px; font: clamp(40px, 5.8vw, 78px)/1.12 Pixel, monospace; color: var(--gold); text-shadow: 0 4px #815638, 4px 6px #0c1220; }
+.lead { margin: 0 0 26px; font-size: 18px; color: #dce3ee; }
+.quest { padding: 18px 22px; border: 1px solid var(--border); background: #132038; box-shadow: 4px 4px #0b1120; }
+.balance { border-bottom: 1px dashed var(--border); padding-bottom: 12px; }
+.balance output { font: 24px Pixel, monospace; color: var(--gold); }
+.balance output.changed { color: var(--mint); }
+ol { padding: 0; margin: 16px 0; counter-reset: step; list-style: none; }
+li { display: flex; gap: 12px; margin: 10px 0; font-size: 15px; }
+li::before { counter-increment: step; content: "0" counter(step); font: 14px/1.7 Pixel, monospace; color: var(--mint); }
+.note { margin: 0; color: var(--cloud); font-size: 13px; }
+.links { margin-top: 32px; justify-content: start; flex-wrap: wrap; gap: 14px 22px; font-size: 15px; }
+.download { padding: 12px 18px; color: #1c2941; background: var(--gold); text-decoration: none; font-weight: bold; box-shadow: inset 0 -4px #b78242, 4px 4px #0b1120; }
+.download:hover { color: #111a2e; background: #ffe2a4; }
+.console { border: 2px solid #788ab0; background: #141c2d; box-shadow: 6px 7px #0a1221, 0 0 50px #0d142640; }
+.bar { padding: 9px 15px; background: #233451; color: var(--mint); border-bottom: 1px solid var(--border); }
+.bar span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; background: var(--mint); }
+.bar button { color: var(--paper); }
+iframe { display: block; border: 0; width: 100%; height: clamp(590px, 73vh, 780px); }
+footer { border-top: 1px solid var(--border); padding: 18px 0; color: var(--cloud); font-size: 13px; flex-wrap: wrap; }
+@media (max-width: 840px) {
+  body { max-width: 570px; padding: 0 16px; }
+  header { min-height: 62px; }
+  main { grid-template-columns: minmax(0, 1fr); padding: 18px 0; gap: 22px; }
+  h1 { margin: 8px 0 13px; }
+  article { display: contents; }
+  .kicker, h1 { display: none; }
+  .console { grid-row: 2; }
+  .lead, .links { margin: 0; font-size: 15px; }
+  .brand { font-size: 15px; gap: 4px; }
+  nav, header { gap: 9px; font-size: 13px; }
+  iframe { height: clamp(480px, 74svh, 700px); }
+  .quest { padding: 12px 16px; }
+  .bar { padding: 7px; gap: 5px; font-size: 13px; }
+  button { padding: 5px 8px; }
+  footer { gap: 5px; }
+}
+@media (max-width: 360px) {
+  body { padding: 0 6px; }
+  .brand img { display: none; }
+}

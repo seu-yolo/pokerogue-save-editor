@@ -1,5 +1,7 @@
 // UI-only workflow controller. Game data and save operations stay behind the
 // background/page adapter boundary; no game code is evaluated in this module.
+import { preference, remember, setText } from "./i18n.js";
+
 const NATURES = [
   ["勤奋", "无能力变化"], ["孤独", "攻击 ↑ · 防御 ↓"], ["勇敢", "攻击 ↑ · 速度 ↓"], ["固执", "攻击 ↑ · 特攻 ↓"], ["顽皮", "攻击 ↑ · 特防 ↓"],
   ["大胆", "防御 ↑ · 攻击 ↓"], ["坦率", "无能力变化"], ["悠闲", "防御 ↑ · 速度 ↓"], ["淘气", "防御 ↑ · 特攻 ↓"], ["乐天", "防御 ↑ · 特防 ↓"],
@@ -10,14 +12,15 @@ const NATURES = [
 
 const PAGE_SIZE = 40;
 
-export function collectionPage(species, query, filter, requestedPage = 1) {
+export function collectionPage(species, query, filter, requestedPage = 1, favorites = new Set()) {
   const term = query.trim().toLowerCase();
   const exact = /^#\d+$/.test(term);
   const number = /^#?\d+$/.test(term) ? String(Number(term.replace(/^#/, ""))) : null;
   const matches = species.filter(row => {
+    if (filter === "favorites" && !favorites.has("s-" + row.id)) return false;
     if (filter === "owned" && !row.owned || filter === "missing" && row.owned || filter === "legendary" && !row.legendary) return false;
     if (exact) return String(row.id) === number;
-    return !term || row.name.toLowerCase().includes(term) || (number !== null && String(row.id).includes(number));
+    return !term || [row.name, row.alias].some(name => name?.toLowerCase().includes(term)) || (number !== null && String(row.id).includes(number));
   });
   // Put an exact number before partial matches, keeping the game's order otherwise.
   const index = number === null ? -1 : matches.findIndex(row => String(row.id) === number);
@@ -39,9 +42,27 @@ export function createWorkflows(api) {
   const $ = selector => document.querySelector(selector);
   const ui = { tab: "run", catalog: null, page: 1, pages: 1, selected: null, preview: null, items: [], pending: [] };
 
+  // Local shortcuts store only catalog IDs, never ownership or game data.
+  const favorites = new Set((preference("favorites") || "").split(",").filter(Boolean));
+  function syncStar(button, key) {
+    const active = favorites.has(key);
+    button.setAttribute("aria-pressed", String(active));
+    setText(button, active ? "移出常用" : "加入常用");
+  }
+  function toggleStar(key) {
+    if (favorites.has(key)) favorites.delete(key);
+    else favorites.add(key);
+    if (!remember("favorites", [...favorites].join(","))) toast("无法保存本机偏好，本次设置仅在当前页面有效。", "warning");
+  }
+  function syncItemStar() {
+    const id = $("#item-select").value;
+    $("#item-star").hidden = !id;
+    syncStar($("#item-star"), "i-" + id);
+  }
+
   function closePreview() {
     ui.preview = null;
-    $("#account-preview").hidden = true;
+    $("#account-preview").close();
   }
 
   function switchPage(tab) {
@@ -79,7 +100,7 @@ export function createWorkflows(api) {
     if (!state.model || state.busy) return;
     resetCollection();
     if (!state.model.account?.canEditCollection) {
-      $("#collection-status").textContent = "当前版本无法读取图鉴。要保存已有收藏，请到「备份」下载账号 .prsv。";
+      setText($("#collection-status"), "当前版本无法读取图鉴。要保存已有收藏，请到「备份」下载账号 .prsv。");
       return;
     }
     try {
@@ -88,7 +109,7 @@ export function createWorkflows(api) {
       if (!response.ok) throw responseError(response, "无法读取图鉴");
       ui.catalog = response;
       renderResults();
-    } catch (error) { $("#collection-status").textContent = error.message; presentError(error); }
+    } catch (error) { setText($("#collection-status"), error.message); presentError(error); }
     finally { setBusy(false); }
   }
 
@@ -98,7 +119,7 @@ export function createWorkflows(api) {
     $("#collection-form").hidden = true;
     $("#species-results").replaceChildren();
     $("#species-pager").hidden = true;
-    $("#collection-status").textContent = "进入对局后，即可加载图鉴。";
+    setText($("#collection-status"), "进入对局后，即可加载图鉴。");
   }
 
   function updatePager() {
@@ -109,23 +130,25 @@ export function createWorkflows(api) {
   function renderResults(requestedPage = 1) {
     if (!ui.catalog) return;
     const { species, eggMovesAvailable } = ui.catalog;
-    const { page, pages, rows, count } = collectionPage(species, $("#species-search").value, $("#species-filter").value, requestedPage);
+    const { page, pages, rows, count } = collectionPage(species, $("#species-search").value, $("#species-filter").value, requestedPage, favorites);
     ui.page = page; ui.pages = pages;
     if (ui.selected && !rows.includes(ui.selected)) {
       ui.selected = null; closePreview(); $("#collection-form").hidden = true;
     }
+    if (ui.selected) syncStar($("#species-star"), "s-" + ui.selected.id);
     const owned = species.filter(row => row.owned).length;
-    $("#collection-status").textContent = `已解锁 ${owned} / ${species.length} · 匹配 ${count} 只${eggMovesAvailable ? "" : " · 蛋招式数据暂不可用"}`;
+    setText($("#collection-status"), `已解锁 ${owned} / ${species.length} · 匹配 ${count} 只${eggMovesAvailable ? "" : " · 蛋招式数据暂不可用"}`);
     $("#species-pager").hidden = pages <= 1;
-    $("#species-page").textContent = `第 ${page} / ${pages} 页`;
+    setText($("#species-page"), `第 ${page} / ${pages} 页`);
     updatePager();
     const list = $("#species-results");
     list.replaceChildren(); list.scrollTop = 0;
     for (const row of rows) {
       const button = createElement("button", { className: "species-result", type: "button" });
       button.setAttribute("aria-pressed", String(ui.selected?.id === row.id));
-      button.append(createElement("small", { text: `#${row.id}` }), createElement("strong", { text: row.name }),
+      button.append(createElement("small", { text: `#${row.id}` }), createElement("strong", { text: row.name, en: row.alias || row.name }),
         createElement("span", { className: `chip ${row.owned ? "chip-safe" : "chip-neutral"}`, text: row.owned ? "已解锁" : "未解锁" }));
+      button.classList.toggle("is-favorite", favorites.has("s-" + row.id));
       button.addEventListener("click", () => {
         list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-pressed", "true");
@@ -156,8 +179,9 @@ export function createWorkflows(api) {
   function selectSpecies(row) {
     closePreview(); ui.selected = row;
     $("#collection-form").hidden = false;
-    $("#species-title").textContent = row.name;
-    $("#species-owned").textContent = row.owned ? "补充解锁" : "新收藏";
+    syncStar($("#species-star"), "s-" + row.id);
+    setText($("#species-title"), row.name, row.alias || row.name);
+    setText($("#species-owned"), row.owned ? "补充解锁" : "新收藏");
     $("#species-owned").className = `chip ${row.owned ? "chip-safe" : "chip-neutral"}`;
     const shiny = $("#starter-shiny"); shiny.value = "keep";
     for (const option of shiny.options) option.disabled = /^[0-2]$/.test(option.value) && !row.shinies.includes(Number(option.value));
@@ -186,9 +210,9 @@ export function createWorkflows(api) {
         const natureName = value => String(value).replace(/性格 #(\d+)/g, (_match, index) => NATURES[Number(index) - 1]?.[0] || index);
         row.append(createElement("span", { text: natureName(diff.label) }), createElement("strong", { text: `${natureName(diff.before)} → ${natureName(diff.after)}` })); list.append(row);
       }
-      $("#account-preview").hidden = false;
+      $("#account-preview").showModal();
     } catch (error) { closePreview(); presentError(error); }
-    finally { setBusy(false); if (ui.preview) $("#account-commit-button").focus(); }
+    finally { setBusy(false); if (ui.preview) $("#account-cancel-button").focus(); }
   }
 
   async function saveAccount() {
@@ -196,6 +220,7 @@ export function createWorkflows(api) {
     if (!preview || state.safetyLock) return;
     const clientRequestId = crypto.randomUUID();
     try {
+      closePreview();
       setBusy(true, "正在备份并保存账号修改…");
       let response;
       try { response = await send({ type: "ACCOUNT_COMMIT", clientRequestId, operations: preview.operations,
@@ -220,18 +245,20 @@ export function createWorkflows(api) {
       if (!response.ok) throw responseError(response, "道具读取失败");
       ui.items = response.items; renderItems();
       if (!response.items.length) throw new Error("当前版本未识别到可添加道具");
-    } catch (error) { $("#item-description").textContent = error.message; presentError(error); }
+    } catch (error) { setText($("#item-description"), error.message); presentError(error); }
     finally { setBusy(false); }
   }
 
   function renderItems() {
     const select = $("#item-select"); const previous = select.value;
     const query = $("#item-search").value.trim().toLowerCase(); select.replaceChildren();
-    for (const item of ui.items.filter(item => `${item.name} ${item.id}`.toLowerCase().includes(query))) {
-      const option = createElement("option", { text: item.name }); option.value = item.id; select.append(option);
+    const matches = ui.items.filter(item => `${item.name} ${item.id}`.toLowerCase().includes(query));
+    const pinned = item => favorites.has("i-" + item.id);
+    for (const item of matches.sort((a, b) => Number(pinned(b)) - Number(pinned(a)))) {
+      const option = createElement("option", { text: (pinned(item) ? "★ " : "") + item.name }); option.value = item.id; select.append(option);
     }
     if ([...select.options].some(option => option.value === previous)) select.value = previous;
-    select.disabled = !select.options.length || state.model?.readOnly; updateItem(true);
+    select.disabled = !select.options.length || state.model?.readOnly; syncItemStar(); updateItem(true);
   }
 
   function itemAvailability(item) {
@@ -250,10 +277,10 @@ export function createWorkflows(api) {
     const item = ui.items.find(row => row.id === $("#item-select").value);
     const limit = itemAvailability(item);
     const locked = !state.model || state.model.readOnly || Boolean(state.safetyLock) || state.busy;
-    $("#item-description").textContent = item?.description || "选个道具，给队伍补点装备。";
-    $("#item-limit").textContent = !item ? "加载列表后，会显示游戏里的实际层数上限。" : !limit
+    setText($("#item-description"), item?.description || "选个道具，给队伍补点装备。");
+    setText($("#item-limit"), !item ? "加载列表后，会显示游戏里的实际层数上限。" : !limit
       ? "暂时无法确定可添加数量。请检查现有道具层数，或重新加载列表。"
-      : `当前 ${limit.currentStackCount} / 上限 ${limit.maxStackCount} 层${limit.current !== limit.currentStackCount ? ` · 已改为 ${limit.current} 层` : ""}${limit.virtualStackCount ? ` · 临时 ${limit.virtualStackCount} 层` : ""}${limit.queued ? ` · 待添加 ${limit.queued} 层` : ""} · ${limit.remaining ? `还能添加 ${limit.remaining} 层` : "已达到上限"}`;
+      : `当前 ${limit.currentStackCount} / 上限 ${limit.maxStackCount} 层${limit.current !== limit.currentStackCount ? ` · 已改为 ${limit.current} 层` : ""}${limit.virtualStackCount ? ` · 临时 ${limit.virtualStackCount} 层` : ""}${limit.queued ? ` · 待添加 ${limit.queued} 层` : ""} · ${limit.remaining ? `还能添加 ${limit.remaining} 层` : "已达到上限"}`);
     const count = $("#item-count");
     if (limit) count.max = String(limit.remaining);
     else count.removeAttribute("max");
@@ -298,7 +325,8 @@ export function createWorkflows(api) {
     }
     for (const button of document.querySelectorAll("[data-tab]")) button.disabled = state.busy;
     $("#account-commit-button").disabled = state.busy || writeLocked || !ui.preview;
-    $("#account-cancel-button").disabled = state.busy;
+    $("#account-cancel-button").disabled = state.busy && !ui.preview;
+    $("#account-backup").disabled = state.busy;
     for (const id of ["#collection-load-button", "#species-search", "#species-filter"]) {
       $(id).disabled = state.busy || !state.model?.account?.canEditCollection;
     }
@@ -311,7 +339,7 @@ export function createWorkflows(api) {
     ui.pending = []; resetCollection(); renderQueue(); renderVouchers(model);
     ui.items = []; renderItems();
     const owners = $("#item-owner"); owners.replaceChildren();
-    for (const pokemon of model.party) { const option = createElement("option", { text: pokemon.name }); option.value = String(pokemon.id); owners.append(option); }
+    for (const pokemon of model.party) { const option = createElement("option", { raw: pokemon.name }); option.value = String(pokemon.id); owners.append(option); }
   }
 
   function appendPending(result) {
@@ -327,7 +355,6 @@ export function createWorkflows(api) {
     $("#view-gacha").append($(".egg-card"));
     $("#view-backup").append($(".history-card"));
     $("#editor-form").append($(".encounter-card"));
-    $("#tab-run").setAttribute("aria-controls", "editor-form");
     for (const nested of document.querySelectorAll(".egg-card, .history-card, .encounter-card")) { nested.removeAttribute("data-view"); nested.hidden = false; }
     for (const button of document.querySelectorAll("[data-tab]")) {
       button.addEventListener("click", () => switchPage(button.dataset.tab));
@@ -360,9 +387,20 @@ export function createWorkflows(api) {
     });
     $("#account-commit-button").addEventListener("click", () => void saveAccount());
     $("#account-cancel-button").addEventListener("click", closePreview);
-    document.addEventListener("keydown", event => { if (event.key === "Escape" && !state.busy) closePreview(); });
+    $("#account-preview").addEventListener("cancel", closePreview);
     $("#item-load-button").addEventListener("click", () => void loadItems()); $("#item-search").addEventListener("input", renderItems);
-    $("#item-select").addEventListener("change", () => updateItem(true));
+    $("#item-select").addEventListener("change", () => { syncItemStar(); updateItem(true); });
+    $("#item-star").addEventListener("click", () => {
+      if (state.busy || !$("#item-select").value) return;
+      toggleStar("i-" + $("#item-select").value);
+      renderItems();
+    });
+    $("#species-star").addEventListener("click", () => {
+      if (state.busy || !ui.selected) return;
+      toggleStar("s-" + ui.selected.id);
+      renderResults(ui.page);
+      if (!ui.selected) $("#species-filter").focus();
+    });
     $("#item-owner").addEventListener("change", () => updateItem(true));
     $("#item-count").addEventListener("input", () => updateItem());
     $("#editor-form").addEventListener("input", event => { if (event.target.dataset.modifierFingerprint) updateItem(); });

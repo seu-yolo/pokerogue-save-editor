@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "洛托姆口袋 · Rotom Pocket"
+  },
+  "shortName": {
+    "message": "洛托姆口袋"
+  },
+  "description": {
+    "message": "管理 PokéRogue 当前对局、永久宝可梦收藏、抽奖券与随机传说蛋。"
+  },
+  "openPanel": {
+    "message": "打开洛托姆口袋"
+  },
+  "offlineName": {
+    "message": "洛托姆口袋 · 离线测试"
+  },
+  "offlineShort": {
+    "message": "洛托姆口袋（离线）"
+  },
+  "offlineDescription": {
+    "message": "仅连接本机 127.0.0.1:8000 的 PokéRogue 离线测试环境，不访问官网账号。"
+  },
+  "offlineOpen": {
+    "message": "打开洛托姆口袋（离线测试）"
+  }
+}

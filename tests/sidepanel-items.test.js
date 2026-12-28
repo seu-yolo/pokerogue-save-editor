@@ -1,3 +1,4 @@
+import { setText } from "../sidepanel/i18n.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -24,7 +25,7 @@ function fixture({ current = 2, max = 4, held = false, virtual = 0, fingerprint 
   const state = { model: { readOnly: false, party: [{ id: 11, name: "甲" }, { id: 22, name: "乙" }] }, busy: false, safetyLock: null };
   const modifierInput = element(String(current)); modifierInput.dataset.modifierFingerprint = fingerprint;
   const errors = [];
-  const context = vm.createContext({ ui, state, $: id => nodes[id], Number, Math,
+  const context = vm.createContext({ setText, ui, state, $: id => nodes[id], Number, Math,
     document: { querySelectorAll: () => fingerprint ? [modifierInput] : [] },
     createElement: (_tag, props) => Object.assign(element(), { textContent: props.text || "" }),
     presentError: error => errors.push(error.message), invalidatePreview: () => {},

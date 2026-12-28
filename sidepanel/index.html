@@ -12,12 +12,11 @@
       <header class="app-header">
         <div class="brand-mark" aria-hidden="true"><img src="assets/rotom-icon.png" alt="" width="40" height="30"></div>
         <div class="brand-copy">
-          <span class="brand-kicker">ROTOM POCKET</span>
           <h1>洛托姆口袋</h1>
-          <p>给你的冒险搭把手</p>
+          <span id="connection-chip" class="chip chip-neutral">连接中</span>
         </div>
         <div class="connection-actions">
-          <span id="connection-chip" class="chip chip-neutral">连接中</span>
+          <button id="language-button" class="mini-button" type="button" aria-label="Switch to English" lang="en">EN</button>
           <button id="pocket-refresh-button" class="mini-button" type="button" title="重新连接并核对状态，不会刷新游戏页（出错了多刷新一下）" aria-label="刷新洛托姆口袋">↻ 刷新</button>
         </div>
       </header>
@@ -52,7 +51,7 @@
       </section>
 
       <nav class="page-tabs" role="tablist" aria-label="修改器功能">
-        <button id="tab-run" type="button" role="tab" aria-selected="true" aria-controls="view-run" data-tab="run"><img src="assets/poke-ball.svg" alt="" width="20" height="20">局内</button>
+        <button id="tab-run" type="button" role="tab" aria-selected="true" aria-controls="editor-form" data-tab="run"><img src="assets/poke-ball.svg" alt="" width="20" height="20">局内</button>
         <button id="tab-collection" type="button" role="tab" aria-selected="false" aria-controls="view-collection" tabindex="-1" data-tab="collection"><img src="assets/sparkle.svg" alt="" width="20" height="20">收藏</button>
         <button id="tab-gacha" type="button" role="tab" aria-selected="false" aria-controls="view-gacha" tabindex="-1" data-tab="gacha"><span class="egg-icon" aria-hidden="true"><img src="assets/egg-icons.png" alt="" width="64" height="15"></span>扭蛋</button>
         <button id="tab-backup" type="button" role="tab" aria-selected="false" aria-controls="view-backup" tabindex="-1" data-tab="backup"><img src="assets/satchel.svg" alt="" width="20" height="20">备份</button>
@@ -60,15 +59,8 @@
 
       <main id="editor" hidden>
         <section class="card run-card" data-view="run">
-          <div class="section-heading compact">
-            <div>
-              <span class="eyebrow">正在冒险</span>
-              <h2 id="run-title">存档</h2>
-            </div>
-            <button id="refresh-button" class="icon-button" type="button" title="重新读取当前状态" aria-label="重新读取当前状态">↻</button>
-          </div>
-          <details class="context-details run-info"><summary>查看对局信息</summary>
-          <div class="run-grid">
+          <details class="context-details run-info"><summary><span id="run-title">查看对局信息</span></summary>
+            <div class="run-grid">
             <div><span>波数</span><strong id="run-wave">—</strong></div>
             <div><span>模式</span><strong id="run-mode">—</strong></div>
             <div><span>版本</span><strong id="run-version">—</strong></div>
@@ -78,14 +70,26 @@
           </details>
           <div id="read-only-warning" class="notice notice-warning" hidden></div>
           <div class="toolbar compact-toolbar">
-            <button id="undo-button" class="button button-secondary" type="button" hidden disabled>撤销上一次局内修改</button>
+            <button type="button" class="mini-button" id="guide-toggle" aria-controls="first-guide" aria-expanded="false">新手指引</button>
+            <button id="undo-button" class="button button-secondary" type="button" hidden disabled>撤销上次局内修改</button>
+          </div>
+          <div id="first-guide" hidden>
+            <ol>
+              <li>先到「备份」下载对局和账号两个文件，确认已保存。</li>
+              <li>试着增加一点金钱。预览前后差异，再决定是否保存。</li>
+              <li>想撤销就留在原地。继续对战后，可能无法撤销。</li>
+            </ol>
+            <div class="toolbar">
+              <button type="button" class="mini-button" id="guide-backup">去备份</button>
+              <button type="button" class="mini-button" id="guide-dismiss">收起指引</button>
+            </div>
           </div>
         </section>
 
         <section id="view-collection" role="tabpanel" aria-labelledby="tab-collection" data-view="collection" hidden>
           <div class="page-heading illustrated-heading"><div><span class="eyebrow">你的初始伙伴</span><h2>就决定是你了！</h2><p>解锁你喜欢的宝可梦（支持定制）</p></div><span class="rotom-sprite" aria-hidden="true"><img src="assets/rotom-sprite-sheet.png" alt="" width="261" height="261"></span></div>
           <label class="field"><span>搜索宝可梦</span><input id="species-search" type="search" placeholder="名称或编号，输入 #382 精确查找" autocomplete="off" aria-controls="species-results"></label>
-          <div class="filter-bar"><select id="species-filter" aria-label="筛选宝可梦"><option value="all">全部</option><option value="missing">未解锁</option><option value="owned">已解锁</option><option value="legendary">传说与幻兽</option></select><button id="collection-load-button" type="button" class="mini-button">刷新图鉴</button></div>
+          <div class="filter-bar"><select id="species-filter" aria-label="筛选宝可梦"><option value="all">全部</option><option value="favorites">★ 常用伙伴</option><option value="missing">未解锁</option><option value="owned">已解锁</option><option value="legendary">传说与幻兽</option></select><button id="collection-load-button" type="button" class="mini-button">刷新图鉴</button></div>
           <p id="collection-status" class="section-note" role="status">进入对局后，即可加载图鉴。</p>
           <div id="species-results" class="search-results" aria-label="宝可梦搜索结果"></div>
           <nav id="species-pager" class="species-pager" aria-label="图鉴翻页" hidden>
@@ -94,7 +98,7 @@
             <button id="species-next" type="button" class="mini-button" aria-controls="species-results">下一页</button>
           </nav>
           <form id="collection-form" class="card" hidden>
-            <div class="section-heading"><div><span class="eyebrow">永久初始宝可梦</span><h2 id="species-title">宝可梦</h2></div><span id="species-owned" class="chip"></span></div>
+            <div class="section-heading"><div><span class="eyebrow">永久初始宝可梦</span><h2 id="species-title">宝可梦</h2></div><span id="species-owned" class="chip"></span><button type="button" class="mini-button star-button" id="species-star" aria-pressed="false">加入常用</button></div>
             <label class="field"><span>闪光外观</span><select id="starter-shiny"><option value="keep">保留已有；新伙伴使用普通外观</option><option value="normal">普通外观</option><option value="0">黄闪 · 1 级</option><option value="1">蓝闪 · 2 级</option><option value="2">红闪 · 3 级</option></select></label>
             <label class="field"><span>初始形态</span><select id="starter-form"></select></label>
             <details class="config-group"><summary>性格 <span>显示能力增减</span></summary><div id="starter-natures" class="choice-grid"></div></details>
@@ -157,17 +161,17 @@
           </div>
           <div id="egg-read-only-warning" class="notice notice-warning" hidden></div>
           <div class="notice notice-safe egg-note">需要走完 100 波孵化时间</div>
+          <p class="section-note">所有槽位共用，无法一键撤销。官网没有菜单导入入口。</p>
           <div class="toolbar">
             <button id="egg-add-button" class="button button-primary" type="button">添加传说蛋</button>
           </div>
         </section>
 
         <form id="editor-form" novalidate data-view="run" role="tabpanel" aria-labelledby="tab-run">
-          <div id="view-run" class="page-heading illustrated-heading"><div><span class="eyebrow">冒险补给</span><h2>当前对局</h2><p>补给队伍状态</p></div><img class="spot-art" src="assets/poke-ball.svg" alt="" width="60" height="60"></div>
           <section class="card essentials-card">
             <div class="section-heading">
               <div>
-                <span class="eyebrow">队伍补给</span>
+                <span class="eyebrow">补给队伍状态</span>
                 <h2>金钱与恢复</h2>
               </div>
               <button id="heal-all" class="mini-button" type="button">一键全恢复</button>
@@ -177,6 +181,12 @@
               <input id="money" name="money" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="money-help">
               <small id="money-help">填最终总金额，无尽模式也可用。</small>
             </label>
+            <div class="quick-money" role="group" aria-label="调整金钱">
+              <button type="button" class="mini-button" data-money="-1000">−1,000</button>
+              <button type="button" class="mini-button" data-money="1000">+1,000</button>
+              <button type="button" class="mini-button" data-money="10000">+10,000</button>
+              <button type="button" class="mini-button" data-money="reset">还原</button>
+            </div>
             <details class="context-details"><summary>金额范围</summary><p class="section-note">0–9,007,199,254,740,991（游戏的安全整数上限）。</p></details>
             <div class="subheading">队伍恢复</div>
             <div class="check-grid">
@@ -188,7 +198,7 @@
 
           <details class="card details-card" id="add-item-card">
             <summary><strong>添加道具</strong><span class="summary-hint">永久道具、持有道具</span></summary>
-            <div class="toolbar"><button id="item-load-button" type="button" class="mini-button">查看道具</button></div>
+            <div class="toolbar"><button id="item-load-button" type="button" class="mini-button">查看道具</button><button class="mini-button star-button" id="item-star" type="button" aria-pressed="false" hidden>加入常用</button></div>
             <label class="field"><span>搜索道具</span><input id="item-search" type="search" placeholder="名称或 ID"></label>
             <label class="field"><span>道具</span><select id="item-select" disabled><option value="">先加载上面的道具列表</option></select></label>
             <p id="item-description" class="section-note" role="status"></p>
@@ -241,7 +251,7 @@
           </div>
           <div id="preview-list" class="diff-list"></div>
           <div class="notice notice-safe">
-            保存前会自动留一份本机备份。预览后先别推进游戏；状态变了，刷新后重新预览即可。
+            只修改当前槽位。保存前会自动留一份本机备份。保存后请先别推进游戏，只有状态一致时才能撤销。
           </div>
         </section>
 
@@ -278,10 +288,11 @@
       <div class="sticky-actions">
         <span id="action-context" class="action-context">局内修改 · 先预览，再保存</span>
         <button id="preview-button" class="button button-secondary" type="button" disabled>预览</button>
-        <button id="commit-button" class="button button-primary" type="button" disabled>保存修改</button>
+        <button id="commit-button" class="button button-primary" type="button" disabled>保存当前对局</button>
         <button id="view-backups-button" class="button button-secondary" type="button" hidden>查看备份</button>
       </div>
-      <section id="account-preview" class="card account-preview" hidden role="region" aria-label="账号修改预览"><div class="section-heading"><h2>确认账号修改</h2><button id="account-cancel-button" class="icon-button" type="button" aria-label="关闭账号预览">×</button></div><div id="account-preview-list" class="diff-list"></div><p class="section-note">保存前自动备份账号数据。</p><button id="account-commit-button" class="button button-primary full-width" type="button">确认保存账号</button></section>
+      <dialog id="account-preview" class="card account-preview" aria-label="账号修改预览"><div class="section-heading"><h2>确认账号修改</h2><button id="account-cancel-button" class="icon-button" type="button" aria-label="关闭账号预览">×</button></div><div id="account-preview-list" class="diff-list"></div><p class="notice notice-warning" id="account-warning">所有槽位共用，无法一键撤销。自动记录仅供排查。官网没有菜单导入入口。</p>
+        <button type="button" class="mini-button" id="account-backup">先去下载账号备份</button><button id="account-commit-button" aria-describedby="account-warning" class="button button-primary full-width" type="button">保存账号修改</button></dialog>
     </div>
 
     <div id="busy-overlay" class="busy-overlay" hidden>

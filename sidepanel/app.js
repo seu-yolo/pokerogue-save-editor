@@ -1,5 +1,7 @@
 import {
   BALL_LABELS,
+  MAX_MONEY,
+  parseStrictInteger,
   EDITOR_VERSION,
   SUPPORTED_GAME_VERSIONS,
   ValidationError,
@@ -8,9 +10,13 @@ import {
   isClientRequestId,
   selectSafetyLockAudit,
 } from "../src/shared/core.js";
+import { english, initLanguage, locale, preference, remember, setText, t } from "./i18n.js";
 import { createWorkflows } from "./workflows.js";
+import { sendMessage } from "./bridge.js";
 import { GAME_ORIGIN } from "../src/shared/game-target.js";
 
+const preferenceError = () => toast("无法保存本机偏好，本次设置仅在当前页面有效。", "warning");
+initLanguage(preferenceError);
 document.querySelector("#tool-version").textContent = `v${EDITOR_VERSION}`;
 document.querySelector("#game-target").textContent = new URL(GAME_ORIGIN).host;
 document.querySelector("#supported-versions").textContent = SUPPORTED_GAME_VERSIONS.join(" / ");
@@ -113,13 +119,14 @@ const $ = selector => document.querySelector(selector);
 function createElement(tag, options = {}) {
   const element = document.createElement(tag);
   if (options.className) element.className = options.className;
-  if (options.text != null) element.textContent = String(options.text);
+  if (options.raw != null) element.textContent = String(options.raw);
+  else if (options.text != null) setText(element, options.text, options.en);
   if (options.type) element.type = options.type;
   return element;
 }
 
 async function send(message) {
-  const response = await chrome.runtime.sendMessage(message);
+  const response = await sendMessage(message);
   if (!response || typeof response !== "object") {
     throw new Error("扩展后台没有返回结果");
   }
@@ -128,7 +135,7 @@ async function send(message) {
 
 function setBusy(busy, text = "处理中…") {
   state.busy = busy;
-  $("#busy-text").textContent = text;
+  setText($("#busy-text"), text);
   $("#busy-overlay").hidden = !busy;
   updateActionState();
 }
@@ -136,7 +143,8 @@ function setBusy(busy, text = "处理中…") {
 function toast(message, kind = "success", duration = 4200) {
   const node = $("#toast");
   clearTimeout(state.toastTimer);
-  $("#toast-message").textContent = message;
+  setText($("#toast-message"), message);
+  node.dataset.connection = String(!state.model && kind === "error");
   node.className = `toast ${kind}`;
   node.hidden = false;
   state.toastTimer = setTimeout(() => {
@@ -157,21 +165,22 @@ function setConnection(kind, title, message) {
   const chip = $("#connection-chip");
   chip.className = `chip ${kind === "safe" ? "chip-safe" : kind === "warning" ? "chip-warning" : "chip-neutral"}`;
   const labels = { safe: "已连接", idle: "待开局", warning: state.safetyLock ? "已锁定" : "只读", loading: "连接中" };
-  chip.textContent = labels[kind] || "未连接";
-  $("#connection-title").textContent = title;
-  $("#connection-message").textContent = message;
+  setText(chip, labels[kind] || "未连接");
+  setText($("#connection-title"), title);
+  setText($("#connection-message"), message);
   $("#connection-card").querySelector(".spinner").hidden = kind !== "loading";
+  if (kind === "loading" && $("#toast").dataset.connection === "true") $("#toast").hidden = true;
 }
 
 function formatNumber(value) {
-  return Number(value).toLocaleString("zh-CN");
+  return Number(value).toLocaleString(locale);
 }
 
 function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "时间未知"
-    : new Intl.DateTimeFormat("zh-CN", {
+    : new Intl.DateTimeFormat(locale, {
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
@@ -271,9 +280,9 @@ function renderPendingWrite() {
   const guidance = backup?.kind === "account"
     ? "请关闭原游戏标签页，在新标签页进入同一账号和对局，再点上方「刷新」核对收藏、券和蛋。"
     : "请在同一对局点上方「刷新」，核对游戏数值。若缓存不一致，请重新载入游戏再核对。";
-  const text = guidance + (backup ? "" : " 可在「备份」中查找待确认的记录。");
-  if ($("#pending-guidance").textContent !== text) $("#pending-guidance").textContent = text;
-  $("#pending-reason").textContent = lock.message + (lock.txId ? ` · 事务 ${lock.txId}` : "");
+  const suffix = backup ? "" : " 可在「备份」中查找待确认的记录。";
+  setText($("#pending-guidance"), guidance + suffix, english(guidance) + (backup ? "" : " " + english(suffix)));
+  setText($("#pending-reason"), lock.message + (lock.txId ? ` · 事务 ${lock.txId}` : ""));
   $("#pending-export-button").hidden = !backup;
   $("#pending-export-button").disabled = state.busy || !backup;
 }
@@ -285,8 +294,8 @@ function persistSafetyLock() {
 function syncWriteAccessUi() {
   const locked = Boolean(state.safetyLock);
   for (const [button, scope] of [[$("#native-backup-button"), "对局"], [$("#system-backup-button"), "账号"]]) {
-    button.textContent = `下载${locked ? "当前" : ""}${scope} .prsv`;
-    if (locked) button.title = "结果待确认期间导出的文件只用于留存当前状态";
+    setText(button, button.dataset.sample || `下载${locked ? "当前" : ""}${scope} .prsv`);
+    if (locked) button.title = t("结果待确认期间导出的文件只用于留存当前状态");
     else button.removeAttribute("title");
   }
 
@@ -297,9 +306,9 @@ function syncWriteAccessUi() {
 
   const warning = $("#read-only-warning");
   warning.hidden = locked || !state.model.readOnly;
-  warning.textContent = warning.hidden ? "" : state.model.capabilities?.nativeBackup
+  setText(warning, warning.hidden ? "" : state.model.capabilities?.nativeBackup
     ? "在「备份」中可以分别下载对局和账号文件。"
-    : "当前只能查看对局，游戏未提供可用的导出接口。";
+    : "当前只能查看对局，游戏未提供可用的导出接口。");
 
   setEditorReadOnly(locked || state.model.readOnly);
   const run = state.model.run;
@@ -378,10 +387,10 @@ function invalidatePreview() {
 function updateActionState() {
   renderPendingWrite();
   const writeLocked = !state.model || state.model.readOnly || Boolean(state.safetyLock);
-  $("#action-context").textContent = state.safetyLock
+  setText($("#action-context"), state.safetyLock
     ? "保存结果待确认 · 请先核对记录"
     : state.model?.readOnly ? "只读模式 · 暂停修改"
-      : state.preview ? `已预览 ${state.preview.diffs.length} 项 · 请核对后保存` : "局内修改 · 先预览，再保存";
+      : state.preview ? `已预览 ${state.preview.diffs.length} 项 · 请核对后保存` : "局内修改 · 先预览，再保存");
   $("#view-backups-button").hidden = !writeLocked;
   $("#view-backups-button").disabled = state.busy;
   $("#preview-button").hidden = writeLocked;
@@ -399,7 +408,8 @@ function updateActionState() {
   $("#egg-count").disabled = accountLocked;
   $("#egg-add-button").disabled = accountLocked;
   $("#system-backup-button").disabled = state.busy || !state.model?.capabilities?.nativeBackup;
-  $("#refresh-button").disabled = state.busy;
+  $("#language-button").disabled = state.busy;
+  $("#guide-backup").disabled = state.busy;
   $("#pocket-refresh-button").disabled = state.busy;
   const rareEncounter = state.model?.rareEncounter;
   $("#rare-encounter-button").disabled = state.busy
@@ -439,7 +449,7 @@ function renderParty(model) {
   for (const pokemon of model.party) {
     const card = createElement("article", { className: "party-card" });
     const header = createElement("div", { className: "party-header" });
-    header.append(createElement("strong", { text: pokemon.name }));
+    header.append(createElement("strong", { raw: pokemon.name }));
     header.append(createElement("span", {
       className: "party-meta",
       text: `Lv.${pokemon.level} · HP ${pokemon.hp}/${pokemon.maxHp}`,
@@ -485,7 +495,7 @@ function renderParty(model) {
 function renderModifiers(model) {
   const list = $("#modifier-list");
   list.replaceChildren();
-  $("#modifier-count").textContent = `${model.modifiers.length} 项`;
+  setText($("#modifier-count"), `${model.modifiers.length} 项`);
   if (model.modifiers.length === 0) {
     list.append(createElement("p", { className: "section-note", text: "当前对局没有可显示的玩家道具。" }));
     return;
@@ -527,12 +537,13 @@ function renderModel(model) {
   state.model = model;
   state.preview = null;
   $("#editor").hidden = false;
-  $("#run-title").textContent = `${model.run.name || "未命名对局"} · 槽位 ${model.run.displaySlot}`;
-  $("#run-wave").textContent = String(model.run.waveIndex);
-  $("#run-mode").textContent = model.run.mode;
-  $("#run-version").textContent = model.run.gameVersion || "未知";
-  $("#run-turn").textContent = String(model.run.turn);
-  $("#run-seed").textContent = model.run.seed ? `种子（只读）：${model.run.seed}` : "种子：未读取";
+  setText($("#run-title"), `${model.run.name || "未命名对局"} · 槽位 ${model.run.displaySlot}`,
+    `${model.run.name || "Unnamed run"} · Slot ${model.run.displaySlot}`);
+  setText($("#run-wave"), String(model.run.waveIndex));
+  setText($("#run-mode"), model.run.mode);
+  setText($("#run-version"), model.run.gameVersion || "未知");
+  setText($("#run-turn"), String(model.run.turn));
+  setText($("#run-seed"), model.run.seed ? `种子（只读）：${model.run.seed}` : "种子：未读取");
   $("#run-name").value = model.run.name;
   $("#money").value = String(model.money);
   $("#heal-hp").checked = false;
@@ -541,19 +552,19 @@ function renderModel(model) {
   $("#preview-card").hidden = true;
 
   const account = model.account || {};
-  $("#egg-count-chip").textContent = `${Number(account.eggCount ?? 0)} / ${Number(account.maxEggs ?? 99)}`;
+  setText($("#egg-count-chip"), `${Number(account.eggCount ?? 0)} / ${Number(account.maxEggs ?? 99)}`);
   const accountWarning = $("#egg-read-only-warning");
   accountWarning.hidden = Boolean(account.canAddLegendaryEggs);
-  accountWarning.textContent = account.readOnlyReason || "当前账号蛋数据不可修改";
+  setText(accountWarning, account.readOnlyReason || "当前账号蛋数据不可修改");
 
   const rareEncounter = model.rareEncounter || {};
   const rareChip = $("#rare-encounter-chip");
-  rareChip.textContent = rareEncounter.armed ? "等待中" : "未启用";
+  setText(rareChip, rareEncounter.armed ? "等待中" : "未启用");
   rareChip.className = `chip ${rareEncounter.armed ? "chip-safe" : "chip-neutral"}`;
-  $("#rare-encounter-note").textContent = rareEncounter.message || "当前状态不可用";
-  $("#rare-encounter-button").textContent = rareEncounter.armed
+  setText($("#rare-encounter-note"), rareEncounter.message || "当前状态不可用");
+  setText($("#rare-encounter-button"), rareEncounter.armed
     ? "取消等待"
-    : "等待下一次极稀有遭遇";
+    : "等待下一次极稀有遭遇");
 
   renderBalls(model);
   renderParty(model);
@@ -600,15 +611,16 @@ function renderPreview(preview) {
     const row = createElement("div", { className: "diff-row" });
     row.append(createElement("span", { text: diff.label }));
     const values = createElement("div", { className: "diff-values" });
-    const before = createElement("del", { text: String(diff.before) });
-    const after = createElement("ins", { text: `→ ${String(diff.after)}` });
+    const rename = diff.label === "对局名称";
+    const before = createElement("del", { text: diff.before, en: rename && diff.before !== "（无）" ? diff.before : undefined });
+    const after = createElement("ins", { text: `→ ${diff.after}`, en: `→ ${rename ? diff.after : english(diff.after)}` });
     values.append(before, after);
     row.append(values);
     list.append(row);
   }
-  $("#preview-count").textContent = `${preview.operations.length} 项`;
+  setText($("#preview-count"), `${preview.operations.length} 项`);
   $("#preview-card").hidden = false;
-  $("#preview-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("#preview-card").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
 }
 
 function backupMatchesCurrentState(backup) {
@@ -672,7 +684,7 @@ async function undoBackup(txId) {
     presentError(error, "无法校验撤销基线");
     return;
   }
-  if (!window.confirm("仅当游戏仍停留在修改后的同一状态时才能撤销。确认继续？")) return;
+  if (!window.confirm(t("仅当游戏仍停留在修改后的同一状态时才能撤销。确认继续？"))) return;
   const clientRequestId = crypto.randomUUID();
   try {
     setBusy(true, "正在校验并撤销…");
@@ -711,7 +723,7 @@ async function undoBackup(txId) {
 
 function renderBackups(backups) {
   state.backups = backups;
-  $("#backup-count").textContent = `${backups.length} 份`;
+  setText($("#backup-count"), `${backups.length} 份`);
   const list = $("#backup-list");
   list.replaceChildren();
   if (backups.length === 0) {
@@ -760,7 +772,7 @@ function renderBackups(backups) {
       text: isLockedTransaction ? "导出对应 JSON" : "导出 JSON",
     });
     exportButton.addEventListener("click", () => void exportBackup(backup.txId));
-    actions.append(exportButton);
+    if ($("#backup-file")) actions.append(exportButton);
     const canUndo = Boolean(
       state.model
       && !state.model.readOnly
@@ -770,7 +782,7 @@ function renderBackups(backups) {
     if (backup.kind === "commit") {
       const undoButton = createElement("button", { className: "mini-button", type: "button", text: "撤销此项" });
       undoButton.disabled = !canUndo;
-      undoButton.title = canUndo ? "恢复到这次修改之前" : "当前游戏状态与该记录不完全一致";
+      undoButton.title = t(canUndo ? "恢复到这次修改之前" : "当前游戏状态与该记录不完全一致");
       undoButton.addEventListener("click", () => void undoBackup(backup.txId));
       actions.append(undoButton);
     }
@@ -995,7 +1007,7 @@ async function commitChanges() {
 async function exportNative() {
   const currentStateOnly = Boolean(state.safetyLock);
   if (currentStateOnly && !window.confirm(
-    "写入结果尚未确认。现在导出的 .prsv 只代表当前待确认状态，不是修改前备份。是否仍要导出用于留存？",
+    t("写入结果尚未确认。现在导出的 .prsv 只代表当前待确认状态，不是修改前备份。是否仍要导出用于留存？"),
   )) return;
   try {
     setBusy(true, "正在准备游戏原生备份…");
@@ -1038,7 +1050,8 @@ async function addLegendaryEggs() {
       count: $("#egg-count").value,
     }, state.model.account);
     if (!window.confirm(
-      `将添加 ${request.count} 枚随机传说蛋\n来源：${request.sourceLabel}\n孵化：官方 100 波\n\n修改器不会显示蛋内物种。继续吗？`,
+      t(`将添加 ${request.count} 枚随机传说蛋\n来源：${request.sourceLabel}\n孵化：官方 100 波\n\n所有槽位共用，无法一键撤销。官网没有菜单导入入口。继续吗？`,
+        `Add ${request.count} random Legendary Egg(s) from ${english(request.sourceLabel)}?\nHatches after 100 waves.\n\nShared across all slots. No one-click undo. The official site has no import menu.`),
     )) return;
 
     setBusy(true, "正在让游戏生成随机蛋并保存…");
@@ -1059,7 +1072,7 @@ async function addLegendaryEggs() {
     if (!isVerifiedResponse(response)) throw responseError(response, "添加传说蛋失败");
     if (response.account && state.model.account) {
       state.model.account = { ...state.model.account, ...response.account };
-      $("#egg-count-chip").textContent = `${state.model.account.eggCount} / ${state.model.account.maxEggs}`;
+      setText($("#egg-count-chip"), `${state.model.account.eggCount} / ${state.model.account.maxEggs}`);
     }
     toast(response.auditWarning ? `${response.message}；${response.auditWarning}` : response.message || "随机传说蛋已添加并保存",
       response.auditWarning ? "warning" : "success", response.auditWarning ? 9000 : 6500);
@@ -1146,13 +1159,48 @@ async function verifyBackupFile(file) {
   }
 }
 
+function showGuide(open) {
+  $("#first-guide").hidden = !open;
+  $("#guide-toggle").setAttribute("aria-expanded", String(open));
+}
+
+showGuide(preference("guide") !== "dismissed" && !$("#first-guide").hasAttribute("data-collapsed"));
+$("#guide-toggle").addEventListener("click", () => {
+  showGuide($("#first-guide").hidden);
+  if ($("#first-guide").hidden && !remember("guide", "dismissed")) preferenceError();
+});
+$("#guide-dismiss").addEventListener("click", () => {
+  $("#guide-toggle").focus();
+  $("#guide-toggle").click();
+});
+for (const id of ["guide-backup", "account-backup"]) {
+  document.getElementById(id).addEventListener("click", () => {
+    if (state.busy) return;
+    $("#tab-backup").click();
+    $(id === "account-backup" ? "#system-backup-button" : "#tab-backup").focus();
+  });
+}
+
+for (const button of document.querySelectorAll("[data-money]")) {
+  button.addEventListener("click", () => {
+    if (state.busy || !state.model || state.safetyLock || state.model.readOnly) return;
+    const field = $("#money");
+    const limits = { label: "金钱", field: "money", min: 0, max: MAX_MONEY };
+    try {
+      const next = button.dataset.money === "reset" ? state.model.money
+        : parseStrictInteger(field.value, limits) + Number(button.dataset.money);
+      field.value = String(parseStrictInteger(next, limits));
+      invalidatePreview();
+    } catch (error) { presentError(error); }
+  });
+}
+
 $("#editor-form").addEventListener("input", invalidatePreview);
 $("#editor-form").addEventListener("change", invalidatePreview);
 $("#editor-form").addEventListener("submit", event => {
   event.preventDefault();
   void previewChanges();
 });
-$("#refresh-button").addEventListener("click", () => void refreshPocket());
 $("#pocket-refresh-button").addEventListener("click", () => void refreshPocket());
 $("#toast-dismiss").addEventListener("click", () => { $("#toast").hidden = true; });
 $("#pending-export-button").addEventListener("click", () => {
@@ -1181,7 +1229,7 @@ $("#heal-all").addEventListener("click", () => {
   for (const id of ["heal-hp", "heal-status", "heal-pp"]) $("#" + id).checked = true;
   invalidatePreview();
 });
-$("#backup-file").addEventListener("change", event => void verifyBackupFile(event.target.files?.[0]));
+$("#backup-file")?.addEventListener("change", event => void verifyBackupFile(event.target.files?.[0]));
 
 window.addEventListener("storage", event => {
   if (event.storageArea !== localStorage

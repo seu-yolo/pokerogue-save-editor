@@ -13,7 +13,7 @@ async function workspace(t, { standalone = false } = {}) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const target = standalone ? path.join(root, "rotom-pocket") : path.join(root, "projects", "roguesave");
   await mkdir(path.join(target, "scripts"), { recursive: true });
-  for (const entry of ["manifest.json", "package.json", "src", "sidepanel", "LICENSE", "THIRD_PARTY_NOTICES.md", "scripts/package-extension.mjs"]) {
+  for (const entry of ["manifest.json", "package.json", "_locales", "src", "sidepanel", "LICENSE", "THIRD_PARTY_NOTICES.md", "scripts/package-extension.mjs"]) {
     await cp(new URL(entry, project), path.join(target, entry), { recursive: true });
   }
   const manifest = JSON.parse(await readFile(path.join(target, "manifest.json"), "utf8"));
@@ -26,6 +26,17 @@ test("standalone clones build only inside their own repository and include third
   await f.pack([]); await f.pack(["--offline"]);
   await assert.rejects(lstat(path.join(f.root, "dist")), { code: "ENOENT" });
   for (const prefix of ["RogueSave", "RogueSave-Offline"]) {
+    const target = path.join(f.dist, prefix);
+    const manifest = JSON.parse(await readFile(path.join(target, "manifest.json"), "utf8"));
+    for (const locale of ["en", "zh_CN", "zh_TW"]) {
+      const labels = JSON.parse(await readFile(path.join(target, "_locales", locale, "messages.json"), "utf8"));
+      for (const key of [manifest.name, manifest.short_name, manifest.description, manifest.action.default_title]) {
+        assert.ok(labels[key.slice(6, -2)]?.message);
+      }
+      assert.equal(labels[manifest.description.slice(6, -2)].message.includes("127.0.0.1"), prefix.endsWith("Offline"));
+    }
+    assert.match(await readFile(path.join(target, "sidepanel/bridge.js"), "utf8"), /chrome\.runtime\.sendMessage/);
+    await assert.rejects(lstat(path.join(target, "tests")), { code: "ENOENT" });
     const notices = await readFile(path.join(f.dist, prefix, "THIRD_PARTY_NOTICES.md"), "utf8");
     assert.match(notices, /Third-Party Notices/);
     assert.match(notices, /MIT license applies to the original code/);
