@@ -84,3 +84,7 @@
 ### 全队恢复示例
 
 `heal-zh.png` 和 `heal-en.png` 是在 Google Chrome 中打开在线演示的本地构建，点「一键全恢复」和「预览」后截取的操作区域。两张图使用同一份模拟数据。扩展侧栏的实际界面见 [v1.2.0 局内截图](assets/v1.2.0/run.png)。
+
+### 一分钟录屏
+
+[视频](assets/rotom-pocket.mp4)与[预览图](assets/rotom-preview.jpg)来自 Chrome for Testing 里的离线 Guest 实录。游戏画面使用 [PokéRogue 1.12.3.3](https://github.com/pagefaultgames/pokerogue/commit/6fa83822a3d32e88ad796642064737c33fe57cc5) 和[对应素材](https://github.com/pagefaultgames/pokerogue-assets/tree/ee649f71e41f51cb9243d6573f8b8e78720bf91b)，适用上述第三方权利说明。视频无音轨。只发布渲染完成的画面、封面和字幕，不包含游戏构建、用户存档或原生备份。

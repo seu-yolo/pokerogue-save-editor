@@ -2,9 +2,13 @@
 
 安装从 [首页](../README.md#安装) 开始。以下补充功能范围，以及出错时怎样保留记录、核对状态。
 
+### 看一次实际操作
+
+[一分钟录屏](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh)用离线扩展和新建的 Guest 存档演示。点播放器下方的章节，可以直接看备份、加钱和回血、撤销、解锁火焰鸟或新开一局。
+
 ### 先用模拟存档试一遍
 
-打开[全队恢复演示](https://seu-yolo.github.io/pokerogue-save-editor/?lang=zh)，点「一键全恢复」和「预览」。血条上的斜纹是即将恢复的 HP。这时皮卡丘仍有 38 点 HP，点「保存当前对局」才会变成 105。再点「撤销上次局内修改」，HP 就会回到 38。
+打开[全队恢复练习](https://seu-yolo.github.io/pokerogue-save-editor/practice.html?lang=zh)，点「一键全恢复」和「预览」。血条上的斜纹是即将恢复的 HP。这时皮卡丘仍有 38 点 HP，点「保存当前对局」才会变成 105。再点「撤销上次局内修改」，HP 就会回到 38。
 
 [完整侧栏演示](https://seu-yolo.github.io/pokerogue-save-editor/sidepanel/index.html)会另开一份示例存档。可以在「局内」点「+1,000」，预览并保存，再回到顶部撤销。也可以试试下文的收藏和抽奖券操作。示例里只有少量伙伴和道具，备份不生成文件。点「重置示例」即可清空模拟进度。
 
