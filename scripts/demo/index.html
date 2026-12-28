@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <meta name="description" content="Try Rotom Pocket, an unofficial PokéRogue save editor for Chrome, with sample data. No login or installation. 在线体验洛托姆口袋。">
+  <meta name="description" content="Try Rotom Pocket, a PokéRogue save editor for Chrome. Heal a sample party, preview your changes and undo the save. 用示例队伍试试洛托姆口袋。">
   <title>Rotom Pocket · PokéRogue Save Editor · 洛托姆口袋</title>
   <link rel="icon" href="./sidepanel/assets/rotom-icon.png">
   <link rel="stylesheet" href="./site.css">
@@ -12,34 +12,59 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="./"><img width="40" height="30" src="./sidepanel/assets/rotom-icon.png" alt="">ROTOM POCKET</a>
+    <div class="brand"><img width="40" height="30" src="./sidepanel/assets/rotom-icon.png" alt=""><span data-zh="洛托姆口袋">Rotom Pocket</span></div>
     <nav><a href="https://github.com/seu-yolo/pokerogue-save-editor">GitHub ↗</a><button id="language" lang="zh-CN">中文</button></nav>
   </header>
   <main>
-    <article>
-      <div class="kicker">POKÉROGUE SAVE EDITOR <span>v{{version}}</span></div>
-      <h1 data-zh="洛托姆口袋">Rotom Pocket</h1>
-      <p class="lead" data-zh="在 Chrome 侧栏管理你的对局、收藏和备份。这里可以先用一份虚拟存档试试。">Manage runs, starters and backups from Chrome’s side panel. Try it here with a sample save.</p>
-      <section class="quest" aria-label="Demo">
-        <div class="balance"><span data-zh="模拟金钱">Demo money</span> <output id="money" aria-live="polite">24,000</output></div>
-        <ol>
-          <li data-zh="点「+1,000」，再点「预览」。">Choose +1,000, then Preview.</li>
-          <li data-zh="核对前后金额，点「保存当前对局」。">Check the totals, then choose Save run.</li>
-          <li data-zh="回到顶部撤销，看看金额恢复。">Scroll up and undo to restore the balance.</li>
-        </ol>
-        <p class="note" data-zh="无需安装或登录。所有操作只影响本页模拟数据。">No install or login. Changes stay in this demo.</p>
+    <h1 data-zh="试试给全队回血">Heal your party</h1>
+    <p class="lead" data-zh="这是 PokéRogue 的示例对局。不用安装或登录，怎么改都不会影响你自己的存档。">This is a sample PokéRogue run. No login or install. Your own save stays untouched.</p>
+    <div class="practice">
+      <section class="party" aria-labelledby="party-title">
+        <div class="bar">
+          <h2 id="party-title"><img width="23" height="23" src="./sidepanel/assets/poke-ball.svg" alt=""><span data-zh="示例对局">Sample run</span></h2>
+          <span id="wave"></span>
+        </div>
+        <div id="team"></div>
+        <template id="member">
+          <div class="member">
+            <div class="name"><strong></strong><small></small></div>
+            <div class="health"><span>HP</span><progress aria-hidden="true"></progress><span class="hp"></span></div>
+          </div>
+        </template>
       </section>
-      <div class="links">
-        <a class="download" href="https://github.com/seu-yolo/pokerogue-save-editor/releases/latest" data-zh="下载扩展 ↓">Get the extension ↓</a>
-        <a id="guide" href="https://github.com/seu-yolo/pokerogue-save-editor/blob/main/README.en.md#installation" data-zh="安装指南 ↗">Install guide ↗</a>
+      <section class="controls" aria-labelledby="step-title">
+        <div class="bar">
+          <ol>
+            <li data-for="choose" data-zh="选择">Choose</li>
+            <li data-for="selected" data-zh="预览">Preview</li>
+            <li data-for="preview" data-zh="保存">Save</li>
+            <li data-for="saved" data-zh="撤销">Undo</li>
+          </ol>
+          <button hidden id="reset" data-zh="重来">Restart</button>
+        </div>
+        <div class="instruction" role="status" aria-atomic="true">
+          <h2 id="step-title"></h2>
+          <p id="explain"></p>
+        </div>
+        <button id="action" aria-describedby="explain" disabled>Loading…</button>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to try the sample. 请启用 JavaScript 以运行演示。</noscript>
+    <div class="more">
+      <div>
+        <h2 data-zh="还想试试别的？">Want to try more?</h2>
+        <p data-zh="补几张券，或在「收藏」里搜 #146 解锁火焰鸟。">Add money, change voucher counts or search for #146 to unlock Moltres.</p>
       </div>
-    </article>
-    <section class="console">
-      <div class="bar"><span data-zh="互动演示">Interactive demo</span><button id="reset" data-zh="↻ 重置演示">↻ Reset demo</button></div>
-      <iframe id="panel" title="Rotom Pocket" src="./sidepanel/index.html"></iframe>
-    </section>
+      <a id="explore" href="./sidepanel/index.html" data-zh="打开完整侧栏演示 →">Try the full side panel →</a>
+    </div>
   </main>
-  <footer><span data-zh="独立非官方项目，与 PokéRogue 团队无关联。">Unofficial project. Not affiliated with the PokéRogue team.</span>
-    <a href="./THIRD_PARTY_NOTICES.md" data-zh="素材与许可">Credits &amp; licenses</a></footer>
+  <footer>
+    <div><span data-zh="洛托姆口袋">Rotom Pocket</span> v{{version}} <span data-zh="· 非官方 Chrome 扩展">· Unofficial Chrome extension</span></div>
+    <div class="links">
+      <a href="https://github.com/seu-yolo/pokerogue-save-editor/releases/download/v{{version}}/RogueSave-v{{version}}.zip" data-zh="下载官网版 ↓">Download ZIP ↓</a>
+      <a id="guide" href="https://github.com/seu-yolo/pokerogue-save-editor/blob/main/README.en.md#installation" data-zh="安装步骤 ↗">Installation ↗</a>
+      <a href="./THIRD_PARTY_NOTICES.md" data-zh="素材与许可">Credits &amp; licenses</a>
+    </div>
+  </footer>
 </body>
 </html>
