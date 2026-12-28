@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Try Rotom Pocket, an unofficial PokéRogue save editor for Chrome, with sample data. No login or installation. 在线体验洛托姆口袋。">
+  <title>Rotom Pocket · PokéRogue Save Editor · 洛托姆口袋</title>
+  <link rel="icon" href="./sidepanel/assets/rotom-icon.png">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img width="40" height="30" src="./sidepanel/assets/rotom-icon.png" alt="">ROTOM POCKET</a>
+    <nav><a href="https://github.com/seu-yolo/pokerogue-save-editor">GitHub ↗</a><button id="language" lang="zh-CN">中文</button></nav>
+  </header>
+  <main>
+    <article>
+      <div class="kicker">POKÉROGUE SAVE EDITOR <span>v1.2.0</span></div>
+      <h1 data-zh="洛托姆口袋">Rotom Pocket</h1>
+      <p class="lead" data-zh="在 Chrome 侧栏管理你的对局、收藏和备份。这里可以先用一份虚拟存档试试。">Manage runs, starters and backups from Chrome’s side panel. Try it here with a sample save.</p>
+      <section class="quest" aria-label="Demo">
+        <div class="balance"><span data-zh="模拟金钱">Demo money</span> <output id="money" aria-live="polite">24,000</output></div>
+        <ol>
+          <li data-zh="点「+1,000」，再点「预览」。">Choose +1,000, then Preview.</li>
+          <li data-zh="核对前后金额，点「保存当前对局」。">Check the totals, then choose Save run.</li>
+          <li data-zh="回到顶部撤销，看看金额恢复。">Scroll up and undo to restore the balance.</li>
+        </ol>
+        <p class="note" data-zh="无需安装或登录。所有操作只影响本页模拟数据。">No install or login. Changes stay in this demo.</p>
+      </section>
+      <div class="links">
+        <a class="download" href="https://github.com/seu-yolo/pokerogue-save-editor/releases/latest" data-zh="下载扩展 ↓">Get the extension ↓</a>
+        <a id="guide" href="https://github.com/seu-yolo/pokerogue-save-editor/blob/main/README.en.md#installation" data-zh="安装指南 ↗">Install guide ↗</a>
+      </div>
+    </article>
+    <section class="console">
+      <div class="bar"><span data-zh="互动演示">Interactive demo</span><button id="reset" data-zh="↻ 重置演示">↻ Reset demo</button></div>
+      <iframe id="panel" title="Rotom Pocket" src="./sidepanel/index.html"></iframe>
+    </section>
+  </main>
+  <footer><span data-zh="独立非官方项目，与 PokéRogue 团队无关联。">Unofficial project. Not affiliated with the PokéRogue team.</span>
+    <a href="./THIRD_PARTY_NOTICES.md" data-zh="素材与许可">Credits &amp; licenses</a></footer>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>洛托姆口袋 · Rotom Pocket</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body><aside class="demo-banner">界面预览 · 模拟数据 · 未连接游戏</aside>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand-mark" aria-hidden="true"><img src="assets/rotom-icon.png" alt="" width="40" height="30"></div>
+        <div class="brand-copy">
+          <h1>洛托姆口袋</h1>
+          <span id="connection-chip" class="chip chip-neutral">连接中</span>
+        </div>
+        <div class="connection-actions">
+          <button id="language-button" class="mini-button" type="button" aria-label="Switch to English" lang="en">EN</button>
+          <button id="pocket-refresh-button" class="mini-button" type="button" title="重新连接并核对状态，不会刷新游戏页（出错了多刷新一下）" aria-label="刷新洛托姆口袋">↻ 刷新</button>
+        </div>
+      </header>
+
+      <section id="connection-card" class="card connection-card" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <strong id="connection-title">找找你的对局…</strong>
+          <p id="connection-message">打开宝可梦肉鸽，进入想修改的存档就好。</p>
+        </div>
+      </section>
+
+      <section id="pending-write" class="notice notice-warning" aria-labelledby="pending-heading" hidden>
+        <strong id="pending-heading">保存结果待确认 · 请勿重复提交</strong>
+        <p id="pending-guidance" role="alert"></p>
+        <button id="pending-export-button" type="button" class="mini-button" hidden>导出对应 JSON</button>
+        <details class="context-details">
+          <summary>查看原因与备份说明</summary>
+          <p id="pending-reason"></p>
+          <p>下方可能仍显示未确认的输入值。请保留修改前下载的 .prsv。现在下载的文件只反映当前状态。JSON 用于核对记录，无法直接导入游戏。</p>
+        </details>
+      </section>
+
+      <section class="card connection-help" aria-labelledby="guide-title">
+        <h2 id="guide-title">连接游戏</h2>
+        <ol>
+          <li>打开 <strong id="game-target"></strong>，只保留一个游戏标签页。</li>
+          <li>新建或继续对局，停在可以选择招式的界面。</li>
+          <li>保持游戏标签页在前台，点上方「刷新」。</li>
+        </ol>
+        <p class="section-note">支持修改的游戏版本 <span id="supported-versions"></span></p>
+      </section>
+
+      <nav class="page-tabs" role="tablist" aria-label="修改器功能">
+        <button id="tab-run" type="button" role="tab" aria-selected="true" aria-controls="editor-form" data-tab="run"><img src="assets/poke-ball.svg" alt="" width="20" height="20">局内</button>
+        <button id="tab-collection" type="button" role="tab" aria-selected="false" aria-controls="view-collection" tabindex="-1" data-tab="collection"><img src="assets/sparkle.svg" alt="" width="20" height="20">收藏</button>
+        <button id="tab-gacha" type="button" role="tab" aria-selected="false" aria-controls="view-gacha" tabindex="-1" data-tab="gacha"><span class="egg-icon" aria-hidden="true"><img src="assets/egg-icons.png" alt="" width="64" height="15"></span>扭蛋</button>
+        <button id="tab-backup" type="button" role="tab" aria-selected="false" aria-controls="view-backup" tabindex="-1" data-tab="backup"><img src="assets/satchel.svg" alt="" width="20" height="20">备份</button>
+      </nav>
+
+      <main id="editor" hidden>
+        <section class="card run-card" data-view="run">
+          <details class="context-details run-info"><summary><span id="run-title">查看对局信息</span></summary>
+            <div class="run-grid">
+            <div><span>波数</span><strong id="run-wave">—</strong></div>
+            <div><span>模式</span><strong id="run-mode">—</strong></div>
+            <div><span>版本</span><strong id="run-version">—</strong></div>
+            <div><span>回合</span><strong id="run-turn">—</strong></div>
+          </div>
+          <details class="context-details"><summary>对局详情</summary><p id="run-seed" class="muted mono"></p></details>
+          </details>
+          <div id="read-only-warning" class="notice notice-warning" hidden></div>
+          <div class="toolbar compact-toolbar">
+            <button type="button" class="mini-button" id="guide-toggle" aria-controls="first-guide" aria-expanded="false">新手指引</button>
+            <button id="undo-button" class="button button-secondary" type="button" hidden disabled>撤销上次局内修改</button>
+          </div>
+          <div id="first-guide" data-collapsed hidden>
+            <ol>
+              <li>演示使用虚拟数据。可在「备份」模拟留存两份文件。</li>
+              <li>试着增加一点金钱。预览前后差异，再决定是否保存。</li>
+              <li>想撤销就留在原地。继续对战后，可能无法撤销。</li>
+            </ol>
+            <div class="toolbar">
+              <button type="button" class="mini-button" id="guide-backup">去备份</button>
+              <button type="button" class="mini-button" id="guide-dismiss">收起指引</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-collection" role="tabpanel" aria-labelledby="tab-collection" data-view="collection" hidden>
+          <div class="page-heading illustrated-heading"><div><span class="eyebrow">你的初始伙伴</span><h2>就决定是你了！</h2><p>解锁你喜欢的宝可梦（支持定制）</p></div><span class="rotom-sprite" aria-hidden="true"><img src="assets/rotom-sprite-sheet.png" alt="" width="261" height="261"></span></div>
+          <label class="field"><span>搜索宝可梦</span><input id="species-search" type="search" placeholder="名称或编号，输入 #382 精确查找" autocomplete="off" aria-controls="species-results"></label>
+          <div class="filter-bar"><select id="species-filter" aria-label="筛选宝可梦"><option value="all">全部</option><option value="favorites">★ 常用伙伴</option><option value="missing">未解锁</option><option value="owned">已解锁</option><option value="legendary">传说与幻兽</option></select><button id="collection-load-button" type="button" class="mini-button">刷新图鉴</button></div>
+          <p id="collection-status" class="section-note" role="status">进入对局后，即可加载图鉴。</p>
+          <div id="species-results" class="search-results" aria-label="宝可梦搜索结果"></div>
+          <nav id="species-pager" class="species-pager" aria-label="图鉴翻页" hidden>
+            <button id="species-prev" type="button" class="mini-button" aria-controls="species-results">上一页</button>
+            <span id="species-page" role="status"></span>
+            <button id="species-next" type="button" class="mini-button" aria-controls="species-results">下一页</button>
+          </nav>
+          <form id="collection-form" class="card" hidden>
+            <div class="section-heading"><div><span class="eyebrow">永久初始宝可梦</span><h2 id="species-title">宝可梦</h2></div><span id="species-owned" class="chip"></span><button type="button" class="mini-button star-button" id="species-star" aria-pressed="false">加入常用</button></div>
+            <label class="field"><span>闪光外观</span><select id="starter-shiny"><option value="keep">保留已有；新伙伴使用普通外观</option><option value="normal">普通外观</option><option value="0">黄闪 · 1 级</option><option value="1">蓝闪 · 2 级</option><option value="2">红闪 · 3 级</option></select></label>
+            <label class="field"><span>初始形态</span><select id="starter-form"></select></label>
+            <details class="config-group"><summary>性格 <span>显示能力增减</span></summary><div id="starter-natures" class="choice-grid"></div></details>
+            <details class="config-group" open><summary>蛋招式 <span>解锁后开局可选</span></summary><div id="starter-egg-moves" class="choice-list"></div></details>
+            <details class="config-group"><summary>特性 <span>普通／隐藏</span></summary><div id="starter-abilities" class="choice-list"></div></details>
+            <p class="section-note">选好配置，下次开局就能使用。</p>
+            <details class="context-details"><summary>收藏修改范围</summary><p class="section-note">已有收藏会保留。当前队伍招式不变，也不会增加糖果或通关次数。</p></details>
+            <button id="starter-preview-button" class="button button-primary full-width" type="submit">查看解锁内容</button>
+          </form>
+        </section>
+
+        <section id="view-gacha" role="tabpanel" aria-labelledby="tab-gacha" data-view="gacha" hidden>
+          <div class="page-heading illustrated-heading"><div><span class="eyebrow">随机孵化，保留惊喜！</span><h2>扭蛋小站</h2><p>补充抽奖券和传说蛋，孵化后揭晓。</p></div><span class="egg-icon egg-icon--large" aria-hidden="true"><img src="assets/egg-icons.png" alt="" width="64" height="15"></span></div>
+          <form id="voucher-form" class="card">
+            <div class="section-heading"><h2>抽奖券</h2><span class="chip chip-neutral">账号资源</span></div>
+            <div id="voucher-list" class="voucher-grid"></div>
+            <p class="section-note" title="设置最终总数量，不是追加数量；不会抽蛋或消耗抽奖券。">填你想要的数量（最终总数），只保存改过的券种。</p>
+            <button id="voucher-preview-button" class="button button-primary full-width" type="submit">预览券数修改</button>
+          </form>
+        </section>
+
+        <section class="card encounter-card" data-view="run">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">一次性遭遇</span>
+              <h2>下一次稀有遭遇</h2>
+            </div>
+            <span id="rare-encounter-chip" class="chip chip-neutral">未启用</span>
+          </div>
+          <details class="context-details"><summary>遭遇规则</summary><p class="section-note">按实际地形选择最高非空官方稀有池；Boss 使用 Boss 池。训练家跳过，双打只影响第一只，不预览物种。</p></details>
+          <div id="rare-encounter-note" class="notice notice-neutral">准备好后，等下一次野生遭遇。</div>
+          <div class="toolbar">
+            <button id="rare-encounter-button" class="button button-primary" type="button">等待下一次极稀有遭遇</button>
+          </div>
+        </section>
+
+        <section class="card egg-card" data-view="gacha" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">随机孵化</span>
+              <h2>添加随机传说蛋</h2>
+            </div>
+            <span id="egg-count-chip" class="chip chip-neutral">— / 99</span>
+          </div>
+          <p class="section-note egg-intro">选一台扭蛋机，把惊喜留到孵化时。</p>
+          <details class="context-details"><summary>蛋里会有什么？</summary><p class="section-note">物种、闪光、变体、隐藏特性和蛋招式由游戏生成，孵化后揭晓。</p></details>
+          <div class="egg-controls">
+            <label class="field">
+              <span>选一台扭蛋机</span>
+              <select id="egg-source">
+                <option value="legendary">传说 UP（50% 当日焦点）</option>
+                <option value="move">蛋招式 UP（稀有蛋招式 1/3）</option>
+                <option value="shiny">闪光 UP（闪光 1/64）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>数量（1–10）</span>
+              <input id="egg-count" type="number" min="1" max="10" step="1" value="1" inputmode="numeric">
+            </label>
+          </div>
+          <div id="egg-read-only-warning" class="notice notice-warning" hidden></div>
+          <div class="notice notice-safe egg-note">需要走完 100 波孵化时间</div>
+          <p class="section-note">所有槽位共用，无法一键撤销。官网没有菜单导入入口。</p>
+          <div class="toolbar">
+            <button id="egg-add-button" class="button button-primary" type="button">添加传说蛋</button>
+          </div>
+        </section>
+
+        <form id="editor-form" novalidate data-view="run" role="tabpanel" aria-labelledby="tab-run">
+          <section class="card essentials-card">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">补给队伍状态</span>
+                <h2>金钱与恢复</h2>
+              </div>
+              <button id="heal-all" class="mini-button" type="button">一键全恢复</button>
+            </div>
+            <label class="field money-field">
+              <span>金钱</span>
+              <input id="money" name="money" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="money-help">
+              <small id="money-help">填最终总金额，无尽模式也可用。</small>
+            </label>
+            <div class="quick-money" role="group" aria-label="调整金钱">
+              <button type="button" class="mini-button" data-money="-1000">−1,000</button>
+              <button type="button" class="mini-button" data-money="1000">+1,000</button>
+              <button type="button" class="mini-button" data-money="10000">+10,000</button>
+              <button type="button" class="mini-button" data-money="reset">还原</button>
+            </div>
+            <details class="context-details"><summary>金额范围</summary><p class="section-note">0–9,007,199,254,740,991（游戏的安全整数上限）。</p></details>
+            <div class="subheading">队伍恢复</div>
+            <div class="check-grid">
+              <label class="check-card"><input id="heal-hp" type="checkbox"><span><strong>HP 全满</strong></span></label>
+              <label class="check-card"><input id="heal-status" type="checkbox"><span><strong>清除异常</strong></span></label>
+              <label class="check-card"><input id="heal-pp" type="checkbox"><span><strong>PP 全满</strong></span></label>
+            </div>
+          </section>
+
+          <details class="card details-card" id="add-item-card">
+            <summary><strong>添加道具</strong><span class="summary-hint">永久道具、持有道具</span></summary>
+            <div class="toolbar"><button id="item-load-button" type="button" class="mini-button">查看道具</button><button class="mini-button star-button" id="item-star" type="button" aria-pressed="false" hidden>加入常用</button></div>
+            <label class="field"><span>搜索道具</span><input id="item-search" type="search" placeholder="名称或 ID"></label>
+            <label class="field"><span>道具</span><select id="item-select" disabled><option value="">先加载上面的道具列表</option></select></label>
+            <p id="item-description" class="section-note" role="status"></p>
+            <p id="item-limit" class="section-note" role="status">加载列表后，会显示游戏里的实际层数上限。</p>
+            <div class="two-column"><label class="field"><span>添加数量</span><input id="item-count" type="number" min="1" step="1" value="1" aria-describedby="item-limit" disabled></label><label class="field"><span>持有者</span><select id="item-owner" disabled></select></label></div>
+            <button id="item-queue-button" class="button button-secondary full-width" type="button" disabled>加入本次修改</button>
+            <div id="item-queue" class="choice-list" aria-live="polite"></div>
+          </details>
+
+          <details class="card details-card">
+            <summary>
+              <span><strong>更多资源修改</strong></span>
+              <span class="summary-hint">名称、精灵球</span>
+            </summary>
+            <label class="field">
+              <span>对局名称</span>
+              <input id="run-name" name="runName" maxlength="40" autocomplete="off">
+            </label>
+            <div class="section-heading nested-heading">
+              <h2>精灵球</h2>
+              <button id="balls-max" class="mini-button" type="button">全部 99</button>
+            </div>
+            <div id="balls-grid" class="balls-grid"></div>
+          </details>
+
+          <details class="card details-card">
+            <summary>
+              <span><strong>队伍进阶修改</strong></span>
+              <span class="summary-hint">亲密度、病毒、进化、IV</span>
+            </summary>
+            <div id="party-list" class="party-list"></div>
+          </details>
+
+          <details class="card details-card">
+            <summary>
+              <span><strong>现有道具层数</strong></span>
+              <span id="modifier-count" class="summary-hint">0 项</span>
+            </summary>
+            <div id="modifier-list" class="modifier-list"></div>
+          </details>
+        </form>
+
+        <section id="preview-card" class="card preview-card" hidden aria-live="polite">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">准备就绪</span>
+              <h2>修改预览</h2>
+            </div>
+            <span id="preview-count" class="chip chip-accent"></span>
+          </div>
+          <div id="preview-list" class="diff-list"></div>
+          <div class="notice notice-safe">
+            只修改当前槽位。保存前会自动留一份本机备份。保存后请先别推进游戏，只有状态一致时才能撤销。
+          </div>
+        </section>
+
+        <section id="view-backup" role="tabpanel" aria-labelledby="tab-backup" data-view="backup" hidden>
+          <div class="page-heading illustrated-heading"><div><span class="eyebrow">出发前留一份</span><h2>备份背包</h2><p>存档和修改记录，收在自己电脑里。</p></div><img class="spot-art" src="assets/satchel.svg" alt="" width="64" height="64"></div>
+          <div class="card native-backup-card">
+            <div class="section-heading"><h2>游戏原生备份</h2><span class="chip chip-neutral">本机文件</span></div>
+            <p class="section-note">演示仅在内存中模拟备份，不下载文件，不读取你的存档。</p>
+            <div class="backup-options">
+              <div><button id="native-backup-button" data-sample="模拟对局备份" class="button button-secondary" type="button" aria-describedby="run-backup-scope">下载对局 .prsv</button><small id="run-backup-scope">当前槽位的队伍、金钱和道具</small></div>
+              <div><button id="system-backup-button" data-sample="模拟账号备份" class="button button-secondary" type="button" aria-describedby="account-backup-scope">下载账号 .prsv</button><small id="account-backup-scope">全部槽位共用的收藏、券和蛋</small></div>
+            </div>
+            <details class="context-details"><summary>备份怎么恢复？</summary><p class="section-note">在兼容离线版的「管理数据」中，选「导入存档」恢复对局，选「导入数据」恢复账号。导入会覆盖对应数据，先备份当前进度。局内撤销需停留在修改后的同一状态，收藏、券和蛋暂不支持一键撤销。</p></details>
+          </div>
+        </section>
+        <details class="card details-card history-card" data-view="backup" open hidden>
+          <summary>
+            <span><strong>本机备份与修改记录</strong></span>
+            <span id="backup-count" class="summary-hint">0 份</span>
+          </summary>
+          
+          <div id="backup-list" class="backup-list"></div>
+          <p class="section-note">刷新演示会清空模拟记录。</p>
+        </details>
+
+        <p class="privacy-note"><span id="tool-version"></span> · 非官方工具 · 为保留游戏体验请谨慎使用</p>
+      </main>
+
+      <div class="sticky-actions">
+        <span id="action-context" class="action-context">局内修改 · 先预览，再保存</span>
+        <button id="preview-button" class="button button-secondary" type="button" disabled>预览</button>
+        <button id="commit-button" class="button button-primary" type="button" disabled>保存当前对局</button>
+        <button id="view-backups-button" class="button button-secondary" type="button" hidden>查看备份</button>
+      </div>
+      <dialog id="account-preview" class="card account-preview" aria-label="账号修改预览"><div class="section-heading"><h2>确认账号修改</h2><button id="account-cancel-button" class="icon-button" type="button" aria-label="关闭账号预览">×</button></div><div id="account-preview-list" class="diff-list"></div><p class="notice notice-warning" id="account-warning">所有槽位共用，无法一键撤销。自动记录仅供排查。官网没有菜单导入入口。</p>
+        <button type="button" class="mini-button" id="account-backup">先去下载账号备份</button><button id="account-commit-button" aria-describedby="account-warning" class="button button-primary full-width" type="button">保存账号修改</button></dialog>
+    </div>
+
+    <div id="busy-overlay" class="busy-overlay" hidden>
+      <div class="busy-box"><div class="spinner"></div><strong id="busy-text">处理中…</strong></div>
+    </div>
+    <div id="toast" class="toast" hidden>
+      <span id="toast-message" role="status" aria-live="polite"></span>
+      <button id="toast-dismiss" type="button" class="icon-button" aria-label="关闭提示">×</button>
+    </div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
